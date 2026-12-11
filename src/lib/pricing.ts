@@ -14,7 +14,7 @@ export interface CartLine {
 }
 
 /** Display-only mirror of place_order's rule (supabase/migrations/0002_functions.sql); the DB is authoritative. */
-export function priceCart(lines: CartLine[], wholesaleMinQty: number) {
+export function priceCart<L extends CartLine>(lines: L[], wholesaleMinQty: number) {
   const totalQty = lines.reduce((n, l) => n + l.quantity, 0);
   const priceType: PriceType = totalQty >= wholesaleMinQty ? "mayorista" : "minorista";
   const priced = lines.map((l) => {
