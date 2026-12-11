@@ -13,14 +13,7 @@ export type ProductSummary = {
 
 export type Variant = { id: string; color: string; size: string; stock: number };
 
-const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL"];
-
-export function sortSizes(a: string, b: string) {
-  const ia = SIZE_ORDER.indexOf(a.toUpperCase());
-  const ib = SIZE_ORDER.indexOf(b.toUpperCase());
-  if (ia >= 0 && ib >= 0) return ia - ib;
-  return a.localeCompare(b, "es", { numeric: true });
-}
+export { sortSizes } from "./sizes";
 
 const SUMMARY = "id, name, slug, price_retail, price_wholesale, images, variants(stock)";
 

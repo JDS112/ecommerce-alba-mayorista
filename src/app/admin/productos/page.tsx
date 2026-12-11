@@ -56,7 +56,7 @@ export default async function ProductosPage() {
                     {p.name}
                   </Link>
                   {!p.active && <span className="ml-2 text-xs">(oculto)</span>}
-                  {p.featured && <Star size={13} aria-label="Destacado" className="ml-2 inline fill-coral text-coral" />}
+                  {p.featured && <Star size={13} aria-label="Destacado" className="ml-2 inline fill-ocaso text-ocaso" />}
                 </td>
                 <td className="p-3">{p.categories?.name ?? "—"}</td>
                 <td className="p-3">{formatARS(p.price_retail)}</td>
