@@ -41,8 +41,12 @@ describe("rls", () => {
   it("anon cannot read orders or customers", async () => {
     await order(null, "1100000001");
     for (const t of ["orders", "order_items", "customers", "stock_movements", "admins"]) {
-      const r = await asUser(db, null, (tx) => tx.query(`select * from ${t}`));
-      expect(r.rows, t).toHaveLength(0);
+      // Blocked either by missing grant (permission denied) or by RLS (no rows).
+      const rows = await asUser(db, null, (tx) => tx.query(`select * from ${t}`)).then((r) => r.rows, (e: Error) => {
+        expect(e.message, t).toMatch(/permission denied/);
+        return [];
+      });
+      expect(rows, t).toHaveLength(0);
     }
   });
 
@@ -72,7 +76,7 @@ describe("rls", () => {
         tx.query("insert into orders (origin, status, price_type, subtotal) values ('web', 'nuevo', 'mayorista', 1)"),
       ),
     ).rejects.toThrow();
-    await asUser(db, null, (tx) => tx.query("update variants set stock = 999"));
+    await asUser(db, null, (tx) => tx.query("update variants set stock = 999")).catch((e: Error) => expect(e.message).toMatch(/permission denied/));
     const r = await db.query<{ stock: number }>("select stock from variants where id = $1", [v1]);
     expect(r.rows[0].stock).toBe(10);
   });
@@ -84,5 +88,21 @@ describe("rls", () => {
   it("products bucket exists and is public", async () => {
     const r = await db.query("select public from storage.buckets where id = 'products'");
     expect(r.rows).toEqual([{ public: true }]);
+  });
+});
+
+describe("grants (projects without default privileges)", () => {
+  it("service_role can read and write every table", async () => {
+    for (const t of ["categories", "products", "variants", "customers", "orders", "order_items", "stock_movements", "admins", "settings"]) {
+      await expect(asService(db, (tx) => tx.query(`select * from ${t} limit 1`)), t).resolves.toBeDefined();
+    }
+    await asService(db, (tx) => tx.query("update settings set wholesale_min_qty = 6"));
+    const r = await db.query<{ wholesale_min_qty: number }>("select wholesale_min_qty from settings");
+    expect(r.rows[0].wholesale_min_qty).toBe(6);
+  });
+
+  it("anon can read the catalog", async () => {
+    const r = await asUser(db, null, (tx) => tx.query("select p.slug, v.stock from products p join variants v on v.product_id = p.id"));
+    expect(r.rows).toHaveLength(1);
   });
 });

@@ -18,10 +18,7 @@ create table storage.buckets (id text primary key, name text, public boolean);
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
 alter table storage.objects enable row level security;
 grant usage on schema public to anon, authenticated, service_role;
--- Supabase grants everything on public to these roles by default; RLS and explicit revokes do the protecting.
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+-- New Supabase projects no longer auto-grant table access to these roles; migrations must grant explicitly.
 `;
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../supabase/migrations");
