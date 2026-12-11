@@ -10,6 +10,7 @@ import { SIZE_PRESETS, variantKey } from "@/lib/product-editor";
 import { sortSizes } from "@/lib/sizes";
 import { formatARS } from "@/lib/format";
 import { slugify } from "@/lib/slug";
+import { shrinkImage } from "@/lib/shrink-image";
 import { Feedback, inputClass, primaryButton } from "@/components/admin/ui";
 import { createImageUploadsAction, deleteVariantAction, saveProductAction } from "../actions";
 
@@ -122,9 +123,10 @@ export function ProductEditor({ product, categories, created }: { product: Edito
   const discount = r > 0 && w > 0 && w < r ? Math.round((1 - w / r) * 100) : null;
   const uploading = photos.some((p) => p.uploading);
 
-  async function addFiles(files: File[]) {
+  async function addFiles(picked: File[]) {
     setPhotoError(null);
-    if (!files.length) return;
+    if (!picked.length) return;
+    const files = await Promise.all(picked.map(shrinkImage));
     const prep = await createImageUploadsAction(
       product.id,
       files.map((f) => ({ name: f.name, type: f.type, size: f.size })),
@@ -145,6 +147,22 @@ export function ProductEditor({ product, categories, created }: { product: Edito
       }),
     );
   }
+
+  // Ctrl+V anywhere on the page adds copied images; pasting plain text into a field is left alone.
+  const addFilesRef = useRef(addFiles);
+  useEffect(() => {
+    addFilesRef.current = addFiles;
+  });
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const images = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+      if (!images.length) return;
+      e.preventDefault();
+      addFilesRef.current(images);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, []);
 
   function movePhoto(i: number, delta: -1 | 1) {
     setPhotos((p) => {
@@ -292,7 +310,7 @@ export function ProductEditor({ product, categories, created }: { product: Edito
               <ImagePlus size={24} strokeWidth={1.5} aria-hidden />
               <span>
                 <span className="font-semibold text-tinta">Agregar fotos</span>
-                <span className="mt-0.5 block text-xs">o arrastralas acá · JPG, PNG, WEBP hasta 5 MB</span>
+                <span className="mt-0.5 block text-xs">arrastralas o pegalas con Ctrl + V</span>
               </span>
             </button>
           </div>
