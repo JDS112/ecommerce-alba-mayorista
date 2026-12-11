@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,6 +23,7 @@ type Product = {
 };
 
 export default async function ProductoAdminPage({ params }: PageProps<"/admin/productos/[id]">) {
+  await requireAdmin();
   const { id } = await params;
   const isNew = id === "nuevo";
   if (!isNew && !z.uuid().safeParse(id).success) notFound();

@@ -37,6 +37,13 @@ describe("phone", () => {
   it("normalizes to digits", () => {
     expect(normalizePhone("+54 9 11 2345-6789")).toBe("5491123456789");
   });
+  it("canonicalizes Argentine mobiles to 549 + 10 digits", () => {
+    for (const raw of ["+54 9 11 2345-6789", "11 2345-6789", "011 15 2345-6789", "54 11 2345 6789", "5491123456789"]) {
+      expect(normalizePhone(raw), raw).toBe("5491123456789");
+    }
+    expect(normalizePhone("0351 15 456-7890")).toBe("5493514567890");
+    expect(normalizePhone("2954 15 41-2345")).toBe("5492954412345");
+  });
   it("validates length", () => {
     expect(isValidPhone("123")).toBe(false);
     expect(isValidPhone("11 2345-6789")).toBe(true);

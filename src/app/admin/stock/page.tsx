@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { z } from "zod";
@@ -15,6 +16,7 @@ type Row = { id: string; color: string; size: string; sku: string | null; stock:
 const REASON: Record<string, string> = { pedido: "Pedido web", venta_local: "Venta local", cancelacion: "Cancelación", ajuste: "Ajuste" };
 
 export default async function StockPage({ searchParams }: PageProps<"/admin/stock">) {
+  await requireAdmin();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const bajo = sp.bajo === "1";

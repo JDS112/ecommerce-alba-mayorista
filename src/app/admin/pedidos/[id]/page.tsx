@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -25,6 +26,7 @@ type Order = {
 };
 
 export default async function PedidoPage({ params }: PageProps<"/admin/pedidos/[id]">) {
+  await requireAdmin();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { data } = await supabaseAdmin()

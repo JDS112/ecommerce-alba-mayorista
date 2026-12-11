@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -20,6 +21,7 @@ type Row = {
 };
 
 export default async function PedidosPage({ searchParams }: PageProps<"/admin/pedidos">) {
+  await requireAdmin();
   const sp = await searchParams;
   const estado = typeof sp.estado === "string" && sp.estado in STATUS_LABEL ? sp.estado : "";
   const origen = sp.origen === "web" || sp.origen === "local" ? sp.origen : "";

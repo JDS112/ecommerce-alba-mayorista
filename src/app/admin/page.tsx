@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSettings } from "@/lib/settings";
@@ -5,6 +6,7 @@ import { startOfTodayAR } from "@/lib/dates";
 import { formatARS } from "@/lib/format";
 
 export default async function ResumenPage() {
+  await requireAdmin();
   const db = supabaseAdmin();
   const settings = await getSettings();
   const [nuevos, hoy, bajos] = await Promise.all([

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -20,6 +21,7 @@ type Row = {
 };
 
 export default async function ProductosPage() {
+  await requireAdmin();
   const db = supabaseAdmin();
   const [{ data: products }, { data: categories }] = await Promise.all([
     db.from("products").select("id, name, active, featured, price_retail, price_wholesale, categories(name), variants(stock)").order("name"),

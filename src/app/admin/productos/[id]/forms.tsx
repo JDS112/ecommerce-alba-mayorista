@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
-import { addVariantsAction, saveProductAction, uploadImagesAction } from "../actions";
+import { useActionState, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { addVariantsAction, attachImagesAction, createImageUploadsAction, saveProductAction, type ActionState } from "../actions";
 import { Feedback, Field, inputClass, primaryButton, secondaryButton } from "@/components/admin/ui";
 
 type ProductInput = {
@@ -59,10 +61,34 @@ export function ProductForm({ product, categories }: { product: ProductInput; ca
 }
 
 export function UploadImagesForm({ productId }: { productId: string }) {
-  const [state, action, pending] = useActionState(uploadImagesAction, undefined);
+  const [state, setState] = useState<ActionState>();
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  function upload(form: FormData) {
+    const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+    if (files.length === 0) return setState({ error: "Elegí al menos una foto." });
+    startTransition(async () => {
+      const prep = await createImageUploadsAction(
+        productId,
+        files.map((f) => ({ name: f.name, type: f.type, size: f.size })),
+      );
+      if (!prep.ok) return setState({ error: prep.error });
+      const storage = createBrowserSupabase().storage.from("products");
+      const done: string[] = [];
+      for (const [i, { path, token }] of prep.uploads.entries()) {
+        const { error } = await storage.uploadToSignedUrl(path, token, files[i], { contentType: files[i].type });
+        if (!error) done.push(path);
+      }
+      if (done.length === 0) return setState({ error: "No se pudo subir ninguna foto." });
+      const res = await attachImagesAction(productId, done);
+      setState(done.length < files.length ? { error: `Se subieron ${done.length} de ${files.length} fotos.` } : res);
+      router.refresh();
+    });
+  }
+
   return (
-    <form action={action} className="space-y-2">
-      <input type="hidden" name="productId" value={productId} />
+    <form action={upload} className="space-y-2">
       <input type="file" name="files" accept="image/jpeg,image/png,image/webp" multiple aria-label="Fotos" className="text-sm" />
       <button disabled={pending} className={secondaryButton}>
         {pending ? "Subiendo…" : "Subir fotos"}

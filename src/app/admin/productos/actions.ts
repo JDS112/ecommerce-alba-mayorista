@@ -7,6 +7,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { parseList, slugify } from "@/lib/slug";
+import { isProductImagePath } from "@/lib/upload-path";
 
 export type ActionState = { error?: string; message?: string } | undefined;
 
@@ -72,23 +73,33 @@ async function getImages(productId: string) {
   return data.images as string[];
 }
 
-export async function uploadImagesAction(_: ActionState, form: FormData): Promise<ActionState> {
+// Photos go browser -> Storage via signed URLs: Vercel caps function request bodies at 4.5 MB.
+export async function createImageUploadsAction(
+  productId: string,
+  files: { name: string; type: string; size: number }[],
+): Promise<{ ok: true; uploads: { path: string; token: string }[] } | { ok: false; error: string }> {
   await requireAdmin();
-  const productId = z.uuid().parse(form.get("productId"));
-  const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
-  if (files.length === 0) return { error: "Elegí al menos una foto." };
+  if (!z.uuid().safeParse(productId).success || files.length === 0 || files.length > 20) return { ok: false, error: "Elegí entre 1 y 20 fotos." };
   for (const f of files) {
-    if (!IMAGE_TYPES[f.type]) return { error: `${f.name}: solo JPG, PNG o WEBP.` };
-    if (f.size > MAX_IMAGE_BYTES) return { error: `${f.name}: máximo 5 MB.` };
+    if (!IMAGE_TYPES[f.type]) return { ok: false, error: `${f.name}: solo JPG, PNG o WEBP.` };
+    if (f.size > MAX_IMAGE_BYTES) return { ok: false, error: `${f.name}: máximo 5 MB.` };
   }
   const storage = supabaseAdmin().storage.from(BUCKET);
-  const urls: string[] = [];
+  const uploads = [];
   for (const f of files) {
     const path = `${productId}/${randomUUID()}.${IMAGE_TYPES[f.type]}`;
-    const { error } = await storage.upload(path, f, { contentType: f.type });
-    if (error) return { error: `No se pudo subir ${f.name}.` };
-    urls.push(storage.getPublicUrl(path).data.publicUrl);
+    const { data, error } = await storage.createSignedUploadUrl(path);
+    if (error) return { ok: false, error: "No se pudo preparar la subida." };
+    uploads.push({ path, token: data.token });
   }
+  return { ok: true, uploads };
+}
+
+export async function attachImagesAction(productId: string, paths: string[]): Promise<ActionState> {
+  await requireAdmin();
+  if (!paths.every((p) => isProductImagePath(productId, p))) return { error: "Rutas de fotos inválidas." };
+  const storage = supabaseAdmin().storage.from(BUCKET);
+  const urls = paths.map((p) => storage.getPublicUrl(p).data.publicUrl);
   const images = await getImages(productId);
   await supabaseAdmin().from("products").update({ images: [...images, ...urls] }).eq("id", productId);
   refresh(productId);

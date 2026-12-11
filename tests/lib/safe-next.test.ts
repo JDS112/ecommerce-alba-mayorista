@@ -7,8 +7,19 @@ describe("safeNext", () => {
     expect(safeNext("/checkout?x=1")).toBe("/checkout?x=1");
   });
   it("rejects external or odd targets", () => {
-    for (const bad of ["//evil.com", "https://evil.com", "/\\evil.com", "javascript:alert(1)", "", null, undefined]) {
-      expect(safeNext(bad as string | null)).toBe("/cuenta");
-    }
+    const bad = [
+      "//evil.com",
+      "https://evil.com",
+      "/\\evil.com",
+      "javascript:alert(1)",
+      "/\t/evil.com", // URL parser strips tabs/newlines -> //evil.com
+      "/\n/evil.com",
+      "/\r/evil.com",
+      "/ok\\evil",
+      "",
+      null,
+      undefined,
+    ];
+    for (const b of bad) expect(safeNext(b), JSON.stringify(b)).toBe("/cuenta");
   });
 });

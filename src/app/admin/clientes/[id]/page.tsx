@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -20,6 +21,7 @@ type Customer = {
 };
 
 export default async function ClientePage({ params }: PageProps<"/admin/clientes/[id]">) {
+  await requireAdmin();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { data } = await supabaseAdmin()

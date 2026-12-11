@@ -1,4 +1,5 @@
-/** Only same-site paths; anything else falls back to /cuenta (prevents open redirects after login). */
+/** Only same-site paths; anything else falls back (prevents open redirects after login). */
 export function safeNext(next: string | null | undefined, fallback = "/cuenta") {
-  return next && /^\/(?![/\\])/.test(next) ? next : fallback;
+  // No whitespace/control chars or backslashes anywhere: browsers strip tabs/newlines, turning "/\t/x" into "//x".
+  return next && /^\/(?![/\\])[^\s\\]*$/.test(next) ? next : fallback;
 }

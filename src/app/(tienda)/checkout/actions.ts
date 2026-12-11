@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { isValidPhone } from "@/lib/phone";
+import { isValidPhone, normalizePhone } from "@/lib/phone";
 import { getUser } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { orderErrorMessage } from "@/lib/db-errors";
@@ -27,7 +27,7 @@ export async function placeOrderAction(input: CheckoutInput): Promise<{ ok: true
   const { data, error } = await db.rpc("place_order", {
     p_origin: "web",
     p_items: d.items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
-    p_customer: { name: d.name, phone: d.phone, city: d.city, email: user?.email ?? null },
+    p_customer: { name: d.name, phone: normalizePhone(d.phone), city: d.city, email: user?.email ?? null },
     p_delivery_method: d.deliveryMethod,
     p_notes: d.notes ?? null,
     p_price_type: null,
