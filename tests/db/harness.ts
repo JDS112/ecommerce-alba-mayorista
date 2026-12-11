@@ -22,13 +22,21 @@ grant usage on schema public to anon, authenticated, service_role;
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../supabase/migrations");
 
-export async function createDb(): Promise<PGlite> {
+let template: Promise<PGlite> | undefined;
+
+async function buildTemplate(): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(SUPABASE_STUB);
   for (const f of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
     await db.exec(readFileSync(path.join(MIGRATIONS, f), "utf8"));
   }
   return db;
+}
+
+/** Fresh database with all migrations applied; built once per test file, then cloned. */
+export async function createDb(): Promise<PGlite> {
+  template ??= buildTemplate();
+  return (await template).clone() as Promise<PGlite>;
 }
 
 /** Runs fn as Supabase would for a request: role anon (userId null) or authenticated with that uid. */
