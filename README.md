@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ecommerce Alba
 
-## Getting Started
+Tienda online mayorista/minorista con pedidos por WhatsApp, cuentas de cliente opcionales y panel admin (stock, pedidos, clientes, punto de venta).
 
-First, run the development server:
+- Diseño: `docs/superpowers/specs/2026-12-11-ecommerce-alba-design.md`
+- Stack: Next.js 16 + Tailwind, Supabase (Postgres, Auth, Storage), Vercel.
+
+## Requisitos
+
+- Node.js 22 o superior (probado con 24).
+- Una cuenta gratuita en [supabase.com](https://supabase.com) y otra en [vercel.com](https://vercel.com).
+
+## 1. Crear la base de datos (Supabase)
+
+1. En Supabase, **New project**. Elegí la región São Paulo (`sa-east-1`) y guardá la contraseña de la base.
+2. Abrí **SQL Editor** y ejecutá, **en este orden**, el contenido de:
+   1. `supabase/migrations/0001_schema.sql`
+   2. `supabase/migrations/0002_functions.sql`
+   3. `supabase/migrations/0003_security.sql`
+   4. (opcional, datos de prueba) `supabase/seed.sql`. Antes de cargar el catálogo real, borrá esos productos desde el panel o con `delete from products;`.
+
+   Con la CLI también funciona: `npx supabase link --project-ref <ref>` y después `npx supabase db push`.
+3. En **Project Settings → API** copiá la URL del proyecto, la `anon key` y la `service_role key`.
+
+## 2. Configurar el proyecto local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # completar con los datos del paso 1.3
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | Valor |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key (pública) |
+| `SUPABASE_SERVICE_ROLE_KEY` | service_role key. **Es secreta: nunca la compartas ni la subas a git.** |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` en local y el dominio real en producción |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 3. Login y primer admin
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. En Supabase, **Authentication → URL Configuration**:
+   - **Site URL**: el dominio de la tienda (en local, `http://localhost:3000`).
+   - **Redirect URLs**: agregá `<dominio>/auth/callback`.
+2. Registrate en la tienda (`/registro`) con el email del dueño y confirmá el email.
+3. En el **SQL Editor** de Supabase, convertí esa cuenta en admin:
+   ```sql
+   insert into admins select id from auth.users where email = 'TU-EMAIL';
+   ```
+4. Entrá a `/admin`. Ahí podés agregar más admins repitiendo el paso 3 con otro email.
 
-## Learn More
+## 4. Primeros pasos en el panel
 
-To learn more about Next.js, take a look at the following resources:
+1. **Configuración**: cargá el número de WhatsApp de la tienda con código de país (ej. `5491123456789`), el mínimo mayorista (12 por defecto) y el nombre de la tienda.
+2. **Productos**: creá categorías y productos, subí las fotos y generá las variantes (colores × talles).
+3. **Stock**: cargá el stock inicial con "+ Ingreso".
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 5. Publicar en Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Subí el repositorio a GitHub (privado).
+2. En Vercel, **Add New → Project**, importá el repo y cargá las 4 variables de entorno (con `NEXT_PUBLIC_SITE_URL` = dominio final).
+3. Después del deploy, actualizá la **Site URL** y las **Redirect URLs** de Supabase con el dominio de Vercel o el propio.
 
-## Deploy on Vercel
+## Desarrollo
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm test        # tests de reglas de negocio y SQL (PGlite, no necesita Supabase)
+npm run build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Las reglas de precio y stock viven en `supabase/migrations/0002_functions.sql` (`place_order`, `cancel_order`, `adjust_stock`). Si cambiás la regla mayorista, actualizá también `src/lib/pricing.ts`, que solo la replica para mostrarla en el carrito.

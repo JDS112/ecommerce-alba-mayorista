@@ -21,6 +21,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
 
+  // Read localStorage only after mount so server and first client render match (no hydration mismatch).
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "[]");
@@ -30,6 +32,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     setReady(true);
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (ready) localStorage.setItem(KEY, JSON.stringify(lines));
