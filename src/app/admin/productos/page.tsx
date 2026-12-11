@@ -1,76 +1,135 @@
-import { requireAdmin } from "@/lib/auth";
-import { Star } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Plus, Star } from "lucide-react";
+import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getSettings } from "@/lib/settings";
 import { formatARS } from "@/lib/format";
-import { primaryButton } from "@/components/admin/ui";
+import { filterProducts, parseFilters, totalStock, type ListProduct } from "@/lib/product-filters";
+import { Empty, PageHeader, primaryButton } from "@/components/admin/ui";
 import { CategoryForm } from "./CategoryForm";
+import { FilterBar } from "./FilterBar";
 import { deleteCategoryAction } from "./actions";
 
 export const metadata: Metadata = { title: "Productos" };
 
-type Row = {
-  id: string;
-  name: string;
-  active: boolean;
-  featured: boolean;
-  price_retail: number;
-  price_wholesale: number;
-  categories: { name: string } | null;
-  variants: { stock: number }[];
-};
+type Row = ListProduct & { images: string[]; categories: { name: string } | null };
 
-export default async function ProductosPage() {
+export default async function ProductosPage({ searchParams }: PageProps<"/admin/productos">) {
   await requireAdmin();
+  const filters = parseFilters(await searchParams);
   const db = supabaseAdmin();
-  const [{ data: products }, { data: categories }] = await Promise.all([
-    db.from("products").select("id, name, active, featured, price_retail, price_wholesale, categories(name), variants(stock)").order("name"),
+  const settings = await getSettings();
+  const [{ data }, { data: categories }] = await Promise.all([
+    // shortcut: loads every product (Supabase caps at 1000) and filters in memory; move to SQL past ~1000 products.
+    db.from("products").select("id, name, active, featured, price_retail, price_wholesale, created_at, category_id, images, categories(name), variants(stock, sku, color)"),
     db.from("categories").select("id, name, sort").order("sort"),
   ]);
+  const all = (data ?? []) as unknown as Row[];
+  const rows = filterProducts(all, filters, settings.low_stock_threshold);
+  const low = (p: Row) => p.variants.filter((v) => v.stock <= settings.low_stock_threshold).length;
+  // Chip counts respect the other filters, so each number says what that chip would show.
+  const countWith = (patch: Partial<typeof filters>) => filterProducts(all, { ...filters, ...patch }, settings.low_stock_threshold).length;
+
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-[28px] font-bold tracking-tight">Productos</h1>
-        <Link href="/admin/productos/nuevo" className={primaryButton}>
-          Nuevo producto
-        </Link>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Productos"
+        sub={`${all.length} ${all.length === 1 ? "producto" : "productos"} en el catálogo`}
+        action={
+          <Link href="/admin/productos/nuevo" className={primaryButton}>
+            <Plus size={16} aria-hidden /> Nuevo producto
+          </Link>
+        }
+      />
+
+      <FilterBar
+        filters={filters}
+        categories={categories ?? []}
+        estados={[
+          { value: "todos", label: "Todos", count: countWith({ estado: "todos" }) },
+          { value: "visibles", label: "Visibles", count: countWith({ estado: "visibles" }) },
+          { value: "ocultos", label: "Ocultos", count: countWith({ estado: "ocultos" }) },
+          { value: "destacados", label: "Destacados", count: countWith({ estado: "destacados" }) },
+        ]}
+        stocks={[
+          { value: "todos", label: "Todo el stock", count: countWith({ stock: "todos" }) },
+          { value: "con", label: "Con stock", count: countWith({ stock: "con" }) },
+          { value: "poco", label: "Poco stock", count: countWith({ stock: "poco" }), alert: true },
+          { value: "agotados", label: "Agotados", count: countWith({ stock: "agotados" }), alert: true },
+        ]}
+      />
+
       <div className="overflow-x-auto rounded-2xl bg-white">
-        <table className="w-full min-w-[680px] text-left text-sm">
-          <thead className="border-b border-linea text-tinta-2">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <caption className="sr-only">Productos</caption>
+          <thead className="border-b border-linea text-xs text-tinta-2">
             <tr>
-              <th className="p-3">Producto</th>
-              <th className="p-3">Categoría</th>
-              <th className="p-3">Minorista</th>
-              <th className="p-3">Mayorista</th>
-              <th className="p-3">Variantes</th>
-              <th className="p-3">Stock</th>
+              <th scope="col" className="py-3 pl-5 pr-3 font-medium">Producto</th>
+              <th scope="col" className="px-3 py-3 font-medium">Categoría</th>
+              <th scope="col" className="px-3 py-3 text-right font-medium">Minorista</th>
+              <th scope="col" className="px-3 py-3 text-right font-medium">Mayorista</th>
+              <th scope="col" className="py-3 pl-3 pr-5 text-right font-medium">Stock</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-linea">
-            {(products as unknown as Row[] | null)?.map((p) => (
-              <tr key={p.id} className={p.active ? "" : "text-apagado"}>
-                <td className="p-3">
-                  <Link href={`/admin/productos/${p.id}`} className="font-medium underline-offset-2 hover:underline">
-                    {p.name}
-                  </Link>
-                  {!p.active && <span className="ml-2 text-xs">(oculto)</span>}
-                  {p.featured && <Star size={13} aria-label="Destacado" className="ml-2 inline fill-ocaso text-ocaso" />}
-                </td>
-                <td className="p-3">{p.categories?.name ?? "—"}</td>
-                <td className="p-3">{formatARS(p.price_retail)}</td>
-                <td className="p-3">{formatARS(p.price_wholesale)}</td>
-                <td className="p-3">{p.variants.length}</td>
-                <td className="p-3">{p.variants.reduce((n, v) => n + v.stock, 0)}</td>
-              </tr>
-            ))}
+            {rows.map((p) => {
+              const total = totalStock(p);
+              const lowCount = low(p);
+              return (
+                <tr key={p.id} className="group transition-colors hover:bg-niebla/60">
+                  <td className="py-2.5 pl-5 pr-3">
+                    <Link href={`/admin/productos/${p.id}`} className="flex items-center gap-3">
+                      <span className={`relative h-14 w-11 shrink-0 overflow-hidden rounded-md bg-niebla ${p.active ? "" : "grayscale"}`}>
+                        {p.images[0] && <Image src={p.images[0]} alt="" fill sizes="44px" className="object-cover" />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className={`flex items-center gap-1.5 font-semibold group-hover:underline ${p.active ? "" : "text-apagado"}`}>
+                          {p.name}
+                          {p.featured && <Star size={13} aria-label="Destacado" className="shrink-0 fill-ocaso text-ocaso" />}
+                        </span>
+                        <span className="block text-xs text-tinta-2">
+                          {p.active ? "" : "Oculto · "}
+                          {p.variants.length} {p.variants.length === 1 ? "variante" : "variantes"}
+                          {p.variants.length > 0 && ` · ${[...new Set(p.variants.map((v) => v.color))].length} colores`}
+                        </span>
+                      </span>
+                    </Link>
+                  </td>
+                  <td className="px-3 py-2.5 text-tinta-2">{p.categories?.name ?? "—"}</td>
+                  <td className="px-3 py-2.5 text-right">{formatARS(p.price_retail)}</td>
+                  <td className="px-3 py-2.5 text-right">{formatARS(p.price_wholesale)}</td>
+                  <td className="py-2.5 pl-3 pr-5 text-right">
+                    {total === 0 ? (
+                      <span className="font-bold text-coral-texto">Agotado</span>
+                    ) : (
+                      <>
+                        <span className="font-semibold">{total}</span>
+                        {lowCount > 0 && (
+                          <span className="block text-xs text-coral-texto">
+                            {lowCount} {lowCount === 1 ? "talle con poco" : "talles con poco"}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-        {!products?.length && <p className="p-6 text-center text-tinta-2">Todavía no hay productos.</p>}
+        {all.length === 0 ? (
+          <Empty>
+            Todavía no hay productos. <Link href="/admin/productos/nuevo" className="underline">Cargá el primero</Link>.
+          </Empty>
+        ) : (
+          rows.length === 0 && <Empty>Ningún producto coincide con la búsqueda y los filtros.</Empty>
+        )}
       </div>
-      <section className="max-w-md space-y-3 rounded-2xl bg-white p-5">
-        <h2 className="font-semibold">Categorías</h2>
+
+      <section className="max-w-md space-y-3 rounded-2xl bg-white p-5" aria-labelledby="categorias">
+        <h2 id="categorias" className="font-semibold">Categorías</h2>
         <ul className="divide-y divide-linea text-sm">
           {categories?.map((c) => (
             <li key={c.id} className="flex items-center justify-between py-2">
