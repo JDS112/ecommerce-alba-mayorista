@@ -44,3 +44,16 @@ describe("schema", () => {
     expect(rows).toHaveLength(2);
   });
 });
+
+describe("seed", () => {
+  it("loads 6 products with 48 variants and at least one out of stock", async () => {
+    const { readFileSync } = await import("node:fs");
+    await db.exec(readFileSync("supabase/seed.sql", "utf8"));
+    const { rows } = await db.query<{ p: number; v: number; zero: number }>(
+      "select (select count(*)::int from products) p, (select count(*)::int from variants) v, (select count(*)::int from variants where stock = 0) zero",
+    );
+    expect(rows[0].p).toBe(6);
+    expect(rows[0].v).toBe(48);
+    expect(rows[0].zero).toBeGreaterThan(0);
+  });
+});
