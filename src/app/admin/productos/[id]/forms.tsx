@@ -101,7 +101,7 @@ export function UploadImagesForm({ productId }: { productId: string }) {
 export function AddVariantsForm({ productId }: { productId: string }) {
   const [state, action, pending] = useActionState(addVariantsAction, undefined);
   return (
-    <form action={action} className="space-y-3 border-t border-neutral-100 pt-4">
+    <form action={action} className="space-y-3 border-t border-linea pt-4">
       <input type="hidden" name="productId" value={productId} />
       <p className="text-sm font-medium">Agregar variantes</p>
       <div className="grid gap-3 sm:grid-cols-2">

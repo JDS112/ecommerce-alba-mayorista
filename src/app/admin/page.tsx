@@ -1,62 +1,219 @@
-import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
+import { Plus } from "lucide-react";
+import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSettings } from "@/lib/settings";
-import { startOfTodayAR } from "@/lib/dates";
+import { hoursAgo, minutesOfDayAR, startOfTodayAR } from "@/lib/dates";
 import { formatARS } from "@/lib/format";
+import type { OrderStatus } from "@/lib/orders";
+import { Empty, PageHeader, StatusPill, panelBox, primaryButton } from "@/components/admin/ui";
+
+type DayOrder = {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  origin: "web" | "local";
+  created_at: string;
+  subtotal: number;
+  shipping_cost: number;
+  price_type: string;
+  order_items: { quantity: number }[];
+};
+type Waiting = DayOrder & { customers: { name: string; city: string | null } | null };
+type Low = { id: string; color: string; size: string; stock: number; products: { name: string } };
+
+const qty = (o: { order_items: { quantity: number }[] }) => o.order_items.reduce((n, i) => n + i.quantity, 0);
+
+// Flat bands of the sky over 24 h (minutes): night, first light, day, dusk, night.
+const SKY = [
+  { from: 0, to: 360, className: "bg-noche" },
+  { from: 360, to: 420, className: "bg-coral" },
+  { from: 420, to: 1140, className: "bg-dia" },
+  { from: 1140, to: 1200, className: "bg-ocaso" },
+  { from: 1200, to: 1440, className: "bg-noche" },
+];
+const pct = (min: number) => `${(min / 1440) * 100}%`;
+
+function DayHorizon({ orders, now }: { orders: DayOrder[]; now: Date }) {
+  const nowMin = minutesOfDayAR(now.toISOString());
+  const pending = orders.filter((o) => o.status === "nuevo").length;
+  return (
+    <section className={panelBox} aria-labelledby="horizonte">
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="horizonte" className="font-semibold">
+          Horizonte del día <span className="font-normal text-tinta-2">· {orders.length} {orders.length === 1 ? "pedido" : "pedidos"}</span>
+        </h2>
+        {pending > 0 && (
+          <p className="flex items-center gap-2 text-sm font-semibold text-coral-texto">
+            <span aria-hidden className="size-2.5 rounded-full bg-coral" /> {pending} de hoy esperan respuesta
+          </p>
+        )}
+      </div>
+      <div className="relative mt-8 h-14">
+        <div className="absolute inset-0 overflow-hidden rounded-md" aria-hidden>
+          {SKY.map((b) => (
+            <div key={b.from} className={`absolute inset-y-0 ${b.className}`} style={{ left: pct(b.from), width: pct(b.to - b.from) }} />
+          ))}
+        </div>
+        <ol aria-label="Pedidos de hoy por hora">
+          {orders.map((o) => {
+            const m = minutesOfDayAR(o.created_at);
+            const isNew = o.status === "nuevo";
+            const time = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+            return (
+              <li key={o.id}>
+                <Link
+                  href={`/admin/pedidos/${o.id}`}
+                  title={`#${o.number} · ${time} · ${o.origin === "web" ? "web" : "local"}`}
+                  aria-label={`Pedido ${o.number}, ${time}${isNew ? ", nuevo" : ""}`}
+                  className={
+                    isNew
+                      ? "absolute -top-2 size-4 -translate-x-1/2 rounded-full border-[3px] border-white bg-coral transition-transform hover:scale-125"
+                      : `absolute bottom-0 h-6 w-[3px] -translate-x-1/2 hover:h-9 ${o.status === "cancelado" ? "bg-apagado/60" : m < 420 || m >= 1200 ? "bg-noche-texto" : "bg-tinta"}`
+                  }
+                  style={{ left: pct(m) }}
+                />
+              </li>
+            );
+          })}
+        </ol>
+        <div aria-hidden className="absolute -inset-y-2 w-0.5 bg-tinta" style={{ left: pct(nowMin) }}>
+          <span className="absolute -top-5 -translate-x-1/2 whitespace-nowrap text-[11px] font-bold">
+            ahora {String(Math.floor(nowMin / 60)).padStart(2, "0")}:{String(nowMin % 60).padStart(2, "0")}
+          </span>
+        </div>
+      </div>
+      <div aria-hidden className="mt-2 flex justify-between text-[11px] text-tinta-2">
+        {["00", "06", "12", "18", "24"].map((h) => (
+          <span key={h}>{h}</span>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export default async function ResumenPage() {
   await requireAdmin();
   const db = supabaseAdmin();
   const settings = await getSettings();
-  const [nuevos, hoy, bajos] = await Promise.all([
-    db.from("orders").select("id", { count: "exact", head: true }).eq("status", "nuevo"),
-    db.from("orders").select("subtotal, shipping_cost").neq("status", "cancelado").gte("created_at", startOfTodayAR()),
+  const now = new Date();
+  const [today, waiting, low] = await Promise.all([
+    db.from("orders").select("id, number, status, origin, created_at, subtotal, shipping_cost, price_type, order_items(quantity)").gte("created_at", startOfTodayAR(now)).order("created_at"),
+    db
+      .from("orders")
+      .select("id, number, status, origin, created_at, subtotal, shipping_cost, price_type, order_items(quantity), customers(name, city)")
+      .eq("status", "nuevo")
+      .order("created_at")
+      .limit(8),
     db
       .from("variants")
       .select("id, color, size, stock, products!inner(name, active)")
       .eq("products.active", true)
       .lte("stock", settings.low_stock_threshold)
       .order("stock")
-      .limit(50),
+      .limit(8),
   ]);
-  const ventasHoy = (hoy.data ?? []).reduce((n, o) => n + o.subtotal + o.shipping_cost, 0);
-  const low = (bajos.data ?? []) as unknown as { id: string; color: string; size: string; stock: number; products: { name: string } }[];
+  const dayOrders = (today.data ?? []) as unknown as DayOrder[];
+  const sold = dayOrders.filter((o) => o.status !== "cancelado");
+  const sales = sold.reduce((n, o) => n + o.subtotal + o.shipping_cost, 0);
+  const pieces = sold.reduce((n, o) => n + qty(o), 0);
+  const wholesalePieces = sold.filter((o) => o.price_type === "mayorista").reduce((n, o) => n + qty(o), 0);
+  const waitingOrders = (waiting.data ?? []) as unknown as Waiting[];
+  const lowStock = (low.data ?? []) as unknown as Low[];
+  const { count: newCount } = await db.from("orders").select("id", { count: "exact", head: true }).eq("status", "nuevo");
+  const rawDate = now.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", weekday: "long", day: "numeric", month: "long" });
+  const dateLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
 
-  const card = "rounded-xl border border-neutral-200 bg-white p-5";
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Resumen</h1>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Link href="/admin/pedidos?estado=nuevo" className={`${card} hover:border-neutral-400`}>
-          <p className="text-sm text-neutral-500">Pedidos nuevos</p>
-          <p className="text-3xl font-semibold">{nuevos.count ?? 0}</p>
+    <div className="space-y-5">
+      <PageHeader
+        title="Resumen"
+        sub={dateLabel}
+        action={
+          <Link href="/admin/pos" className={primaryButton}>
+            <Plus size={16} aria-hidden /> Nueva venta en el local
+          </Link>
+        }
+      />
+
+      <DayHorizon orders={dayOrders} now={now} />
+
+      <section className={`${panelBox} grid gap-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-linea`} aria-label="Cifras de hoy">
+        <Link href="/admin/pedidos?estado=nuevo" className="group sm:pr-6">
+          <p className="text-sm font-medium text-tinta-2 group-hover:text-tinta">Pedidos nuevos</p>
+          <p className={`mt-2 text-6xl font-extrabold leading-none tracking-tighter ${newCount ? "text-coral-fuerte" : ""}`}>{newCount ?? 0}</p>
+          <p className="mt-2 text-sm text-tinta-2">{waitingOrders[0] ? `El más antiguo ${hoursAgo(waitingOrders[0].created_at, now)} · #${waitingOrders[0].number}` : "Nada pendiente"}</p>
         </Link>
-        <div className={card}>
-          <p className="text-sm text-neutral-500">Ventas de hoy (web + local)</p>
-          <p className="text-3xl font-semibold">{formatARS(ventasHoy)}</p>
+        <div className="sm:px-6">
+          <p className="text-sm font-medium text-tinta-2">Ventas de hoy</p>
+          <p className="mt-2 text-5xl font-extrabold leading-none tracking-tighter md:text-6xl">{formatARS(sales)}</p>
+          <p className="mt-2 text-sm text-tinta-2">
+            {sold.filter((o) => o.origin === "web").length} web · {sold.filter((o) => o.origin === "local").length} local
+          </p>
         </div>
-      </div>
-      <section className={card}>
-        <h2 className="mb-3 font-semibold">Poco stock (≤ {settings.low_stock_threshold})</h2>
-        {low.length === 0 ? (
-          <p className="text-sm text-neutral-500">Todo con stock.</p>
-        ) : (
-          <ul className="divide-y divide-neutral-100 text-sm">
-            {low.map((v) => (
-              <li key={v.id} className="flex justify-between py-2">
-                <span>
-                  {v.products.name} · {v.color} · {v.size}
-                </span>
-                <span className={v.stock === 0 ? "font-semibold text-red-700" : ""}>{v.stock}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Link href="/admin/stock?bajo=1" className="mt-3 inline-block text-sm underline">
-          Ir a stock
-        </Link>
+        <div className="sm:pl-6">
+          <p className="text-sm font-medium text-tinta-2">Prendas vendidas</p>
+          <p className="mt-2 text-6xl font-extrabold leading-none tracking-tighter">{pieces}</p>
+          <p className="mt-2 text-sm text-tinta-2">{wholesalePieces} a precio mayorista</p>
+        </div>
       </section>
+
+      <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <section className={`${panelBox} !p-0`} aria-labelledby="esperan">
+          <div className="flex items-baseline justify-between px-5 pt-5 md:px-6">
+            <h2 id="esperan" className="font-semibold">Pedidos que esperan</h2>
+            <Link href="/admin/pedidos?estado=nuevo" className="text-sm text-tinta-2 underline hover:text-tinta">
+              Ver todos
+            </Link>
+          </div>
+          {waitingOrders.length === 0 ? (
+            <Empty>No hay pedidos nuevos. Cuando entre uno por la web, aparece acá.</Empty>
+          ) : (
+            <ul className="mt-2 divide-y divide-linea">
+              {waitingOrders.map((o) => (
+                <li key={o.id}>
+                  <Link href={`/admin/pedidos/${o.id}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 px-5 py-3 transition-colors hover:bg-niebla md:px-6">
+                    <span className="text-sm font-bold">#{o.number}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{o.customers?.name ?? "Sin nombre"}</span>
+                      <span className="block truncate text-xs text-tinta-2">
+                        {o.customers?.city ?? "—"} · {qty(o)} prendas · {hoursAgo(o.created_at, now)}
+                      </span>
+                    </span>
+                    <span className="text-right">
+                      <span className="block text-sm font-semibold">{formatARS(o.subtotal + o.shipping_cost)}</span>
+                      <StatusPill status={o.status} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className={`${panelBox} !p-0`} aria-labelledby="pocostock">
+          <div className="flex items-baseline justify-between px-5 pt-5 md:px-6">
+            <h2 id="pocostock" className="font-semibold">Se está terminando</h2>
+            <Link href="/admin/stock?bajo=1" className="text-sm text-tinta-2 underline hover:text-tinta">
+              Ir a stock
+            </Link>
+          </div>
+          {lowStock.length === 0 ? (
+            <Empty>Todo con stock por encima de {settings.low_stock_threshold}.</Empty>
+          ) : (
+            <ul className="mt-2 divide-y divide-linea text-sm">
+              {lowStock.map((v) => (
+                <li key={v.id} className="flex items-center justify-between gap-3 px-5 py-3 md:px-6">
+                  <span className="min-w-0 truncate">
+                    {v.products.name} <span className="text-tinta-2">· {v.color} · {v.size}</span>
+                  </span>
+                  <span className={`text-base font-bold ${v.stock === 0 ? "text-coral-texto" : ""}`}>{v.stock === 0 ? "Agotado" : v.stock}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

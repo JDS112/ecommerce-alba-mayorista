@@ -7,7 +7,7 @@ import { Feedback, inputClass, secondaryButton } from "@/components/admin/ui";
 export function CustomerForm({ id, type, notes }: { id: string; type: string; notes: string }) {
   const [state, action, pending] = useActionState(updateCustomerAction, undefined);
   return (
-    <form action={action} className="space-y-3 border-t border-neutral-100 pt-3">
+    <form action={action} className="space-y-3 border-t border-linea pt-3">
       <input type="hidden" name="id" value={id} />
       <label className="block">
         <span className="mb-1 block text-sm font-medium">Tipo (informativo, no cambia precios)</span>

@@ -35,7 +35,7 @@ export default async function PosPage() {
   }));
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Punto de venta</h1>
+      <h1 className="text-[28px] font-bold tracking-tight">Punto de venta</h1>
       <Pos variants={list} customers={(customers ?? []) as PosCustomer[]} />
     </div>
   );

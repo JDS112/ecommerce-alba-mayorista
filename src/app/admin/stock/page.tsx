@@ -38,25 +38,25 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Stock</h1>
+      <h1 className="text-[28px] font-bold tracking-tight">Stock</h1>
       <form className="flex flex-wrap items-center gap-3" action="/admin/stock">
         <input name="q" defaultValue={q} placeholder="Buscar producto o SKU" aria-label="Buscar" className={`${inputClass} max-w-xs`} />
         <label className="inline-flex items-center gap-2 text-sm">
           <input type="checkbox" name="bajo" value="1" defaultChecked={bajo} /> Solo poco stock (≤ {settings.low_stock_threshold})
         </label>
-        <button className="rounded-full bg-neutral-900 px-4 py-2 text-sm text-white">Filtrar</button>
+        <button className="rounded-full bg-noche px-4 py-2 text-sm text-white">Filtrar</button>
       </form>
 
       {historyRow && (
-        <section className="rounded-xl border border-neutral-200 bg-white p-5">
+        <section className="rounded-2xl bg-white p-5">
           <h2 className="mb-2 font-semibold">
             Movimientos: {historyRow.products.name} · {historyRow.color} · {historyRow.size}
           </h2>
-          <ul className="divide-y divide-neutral-100 text-sm">
+          <ul className="divide-y divide-linea text-sm">
             {(history.data as unknown as { id: string; delta: number; reason: string; note: string | null; created_at: string; orders: { number: number } | null }[] | null)?.map((m) => (
               <li key={m.id} className="flex gap-4 py-1.5">
-                <span className="w-32 text-neutral-500">{formatDateTimeAR(m.created_at)}</span>
-                <span className={`w-12 font-medium ${m.delta > 0 ? "text-emerald-700" : "text-red-700"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
+                <span className="w-32 text-tinta-2">{formatDateTimeAR(m.created_at)}</span>
+                <span className={`w-12 font-medium ${m.delta > 0 ? "text-ok" : "text-error"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
                 <span>
                   {REASON[m.reason]}
                   {m.orders && ` #${m.orders.number}`}
@@ -65,13 +65,13 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
               </li>
             ))}
           </ul>
-          {!history.data?.length && <p className="text-sm text-neutral-500">Sin movimientos.</p>}
+          {!history.data?.length && <p className="text-sm text-tinta-2">Sin movimientos.</p>}
         </section>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 text-neutral-500">
+      <div className="overflow-x-auto rounded-2xl bg-white">
+        <table className="w-full min-w-[960px] text-left text-sm">
+          <thead className="border-b border-linea text-tinta-2">
             <tr>
               <th className="p-3">Producto</th>
               <th className="p-3">Color</th>
@@ -81,15 +81,15 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
               <th className="p-3">Movimiento</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-y divide-linea">
             {rows.map((v) => (
-              <tr key={v.id} className={v.products.active ? "" : "text-neutral-400"}>
+              <tr key={v.id} className={v.products.active ? "" : "text-apagado"}>
                 <td className="p-3">{v.products.name}</td>
                 <td className="p-3">{v.color}</td>
                 <td className="p-3">{v.size}</td>
                 <td className="p-3 text-xs">{v.sku}</td>
                 <td className="p-3">
-                  <Link href={`/admin/stock?v=${v.id}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={`underline ${v.stock <= settings.low_stock_threshold ? "font-semibold text-red-700" : ""}`}>
+                  <Link href={`/admin/stock?v=${v.id}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={`underline ${v.stock <= settings.low_stock_threshold ? "font-semibold text-error" : ""}`}>
                     {v.stock}
                   </Link>
                 </td>
@@ -100,7 +100,7 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="p-6 text-center text-neutral-500">No hay variantes que coincidan.</p>}
+        {rows.length === 0 && <p className="p-6 text-center text-tinta-2">No hay variantes que coincidan.</p>}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -33,14 +34,14 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
   const c = data as unknown as Customer;
   const orders = [...c.orders].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const total = orders.filter((o) => o.status !== "cancelado").reduce((n, o) => n + o.subtotal + o.shipping_cost, 0);
-  const box = "space-y-3 rounded-xl border border-neutral-200 bg-white p-5";
+  const box = "space-y-3 rounded-2xl bg-white p-5";
 
   return (
     <div className="max-w-3xl space-y-6">
-      <Link href="/admin/clientes" className="text-sm text-neutral-500 hover:underline">
-        ← Clientes
+      <Link href="/admin/clientes" className="inline-flex items-center gap-1 text-sm text-tinta-2 hover:text-tinta">
+        <ArrowLeft size={15} aria-hidden /> Clientes
       </Link>
-      <h1 className="text-2xl font-semibold">{c.name}</h1>
+      <h1 className="text-[28px] font-bold tracking-tight">{c.name}</h1>
       <section className={box}>
         <p className="text-sm">
           {c.phone} · {c.city ?? "—"}
@@ -51,20 +52,20 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
       </section>
       <section className={box}>
         <h2 className="font-semibold">Pedidos</h2>
-        <ul className="divide-y divide-neutral-100 text-sm">
+        <ul className="divide-y divide-linea text-sm">
           {orders.map((o) => (
             <li key={o.id} className="flex flex-wrap justify-between gap-2 py-2">
               <Link href={`/admin/pedidos/${o.id}`} className="font-medium underline">
                 #{o.number}
               </Link>
-              <span className="text-neutral-500">{formatDateTimeAR(o.created_at)}</span>
+              <span className="text-tinta-2">{formatDateTimeAR(o.created_at)}</span>
               <span>{o.origin === "web" ? "Web" : "Local"}</span>
               <span>{STATUS_LABEL[o.status]}</span>
               <span>{formatARS(o.subtotal + o.shipping_cost)}</span>
             </li>
           ))}
         </ul>
-        {orders.length === 0 && <p className="text-sm text-neutral-500">Sin pedidos.</p>}
+        {orders.length === 0 && <p className="text-sm text-tinta-2">Sin pedidos.</p>}
       </section>
     </div>
   );

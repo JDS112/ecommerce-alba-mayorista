@@ -56,14 +56,14 @@ export function CancelOrderButton({ orderId, number }: { orderId: string; number
   const [state, setState] = useState<OrderState>();
   const [pending, startTransition] = useTransition();
   return (
-    <div className="border-t border-neutral-100 pt-3">
-      <button type="button" onClick={() => dialog.current?.showModal()} className="text-sm font-medium text-red-700 underline">
+    <div className="border-t border-linea pt-3">
+      <button type="button" onClick={() => dialog.current?.showModal()} className="text-sm font-medium text-error underline">
         Cancelar pedido
       </button>
       <Feedback state={state} />
       <dialog ref={dialog} className="m-auto max-w-sm rounded-xl p-6 backdrop:bg-black/40">
         <p className="font-medium">¿Cancelar el pedido #{number}?</p>
-        <p className="mt-1 text-sm text-neutral-600">Las prendas vuelven al stock. No se puede deshacer.</p>
+        <p className="mt-1 text-sm text-tinta-2">Las prendas vuelven al stock. No se puede deshacer.</p>
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={() => dialog.current?.close()} className={secondaryButton}>
             Volver
@@ -77,7 +77,7 @@ export function CancelOrderButton({ orderId, number }: { orderId: string; number
                 dialog.current?.close();
               })
             }
-            className="rounded-full bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="rounded-full bg-error px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
             Sí, cancelar
           </button>

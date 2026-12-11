@@ -2,4 +2,53 @@
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
+  --font-panel: var(--font-hanken);
+}
+
+/* Panel admin — "Primera luz": noche índigo, día lavanda, coral solo para lo pendiente. */
+@theme {
+  --color-noche: #1e1b3a;
+  --color-noche-2: #2d2952;
+  --color-noche-texto: #cfc8e6;
+  --color-noche-tenue: #8e86b5;
+  --color-niebla: #eeebf3;
+  --color-dia: #d9d2ee;
+  --color-linea: #e2ddec;
+  --color-tinta: #1b1830;
+  --color-tinta-2: #6b6488;
+  --color-apagado: #77728c;
+  --color-ocaso: #8e7cc3;
+  --color-coral: #ff6b4a;
+  --color-coral-fuerte: #e2502e;
+  --color-coral-texto: #c8432a;
+  --color-coral-suave: #ffe6df;
+  --color-coral-tinta: #b83a1e;
+  --color-ok: #1f7a55;
+  --color-ok-suave: #e3f4ec;
+  --color-error: #b42318;
+  --color-error-suave: #fdecea;
+}
+
+.panel {
+  font-family: var(--font-panel), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-tinta);
+  background: var(--color-niebla);
+  accent-color: var(--color-noche);
+  caret-color: var(--color-coral-fuerte);
+}
+.panel ::selection {
+  background: var(--color-coral-suave);
+  color: var(--color-tinta);
+}
+.panel :focus-visible {
+  outline: 2px solid var(--color-coral-fuerte);
+  outline-offset: 2px;
+}
+.panel a {
+  text-underline-offset: 3px;
+}
+.panel * {
+  scrollbar-color: var(--color-dia) transparent;
+  scrollbar-width: thin;
 }

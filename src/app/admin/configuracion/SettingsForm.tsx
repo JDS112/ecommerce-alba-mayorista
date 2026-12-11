@@ -8,7 +8,7 @@ import { Feedback, Field, primaryButton } from "@/components/admin/ui";
 export function SettingsForm({ settings }: { settings: Settings }) {
   const [state, action, pending] = useActionState(updateSettingsAction, undefined);
   return (
-    <form action={action} className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5">
+    <form action={action} className="space-y-4 rounded-2xl bg-white p-5">
       <Field label="Nombre de la tienda" name="storeName" required maxLength={60} defaultValue={settings.store_name} />
       <Field label="Mínimo de prendas para precio mayorista" name="wholesaleMinQty" type="number" min={1} required defaultValue={settings.wholesale_min_qty} />
       <Field

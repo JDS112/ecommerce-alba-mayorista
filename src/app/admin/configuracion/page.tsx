@@ -10,7 +10,7 @@ export default async function ConfiguracionPage() {
   const s = await getSettings();
   return (
     <div className="max-w-md space-y-6">
-      <h1 className="text-2xl font-semibold">Configuración</h1>
+      <h1 className="text-[28px] font-bold tracking-tight">Configuración</h1>
       <SettingsForm settings={s} />
     </div>
   );

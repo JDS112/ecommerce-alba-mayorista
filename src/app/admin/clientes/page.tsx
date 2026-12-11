@@ -31,14 +31,14 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Clientes</h1>
+      <h1 className="text-[28px] font-bold tracking-tight">Clientes</h1>
       <form action="/admin/clientes" className="flex gap-2">
         <input name="q" defaultValue={q} placeholder="Buscar por nombre o teléfono" aria-label="Buscar" className={`${inputClass} max-w-xs`} />
-        <button className="rounded-full bg-neutral-900 px-4 py-2 text-sm text-white">Buscar</button>
+        <button className="rounded-full bg-noche px-4 py-2 text-sm text-white">Buscar</button>
       </form>
-      <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 text-neutral-500">
+      <div className="overflow-x-auto rounded-2xl bg-white">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="border-b border-linea text-tinta-2">
             <tr>
               <th className="p-3">Nombre</th>
               <th className="p-3">Teléfono</th>
@@ -49,7 +49,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
               <th className="p-3 text-right">Total comprado</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-y divide-linea">
             {rows.map((c) => {
               const valid = c.orders.filter((o) => o.status !== "cancelado");
               return (
@@ -70,7 +70,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
             })}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="p-6 text-center text-neutral-500">No hay clientes.</p>}
+        {rows.length === 0 && <p className="p-6 text-center text-tinta-2">No hay clientes.</p>}
       </div>
     </div>
   );

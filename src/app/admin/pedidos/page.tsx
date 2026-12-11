@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import { StatusPill } from "@/components/admin/ui";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -36,12 +37,12 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
   const orders = (data ?? []) as unknown as Row[];
 
   const chip = (active: boolean) =>
-    `rounded-full border px-3 py-1 text-sm ${active ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white hover:bg-neutral-100"}`;
+    `rounded-full border px-3 py-1 text-sm ${active ? "border-noche bg-noche text-white" : "border-linea bg-white hover:bg-niebla"}`;
   const href = (e: string, o: string) => `/admin/pedidos?${new URLSearchParams({ ...(e && { estado: e }), ...(o && { origen: o }) })}`;
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Pedidos</h1>
+      <h1 className="text-[28px] font-bold tracking-tight">Pedidos</h1>
       <div className="flex flex-wrap gap-2">
         <Link href={href("", origen)} className={chip(!estado)}>
           Todos
@@ -63,9 +64,9 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
           </Link>
         ))}
       </div>
-      <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 text-neutral-500">
+      <div className="overflow-x-auto rounded-2xl bg-white">
+        <table className="w-full min-w-[680px] text-left text-sm">
+          <thead className="border-b border-linea text-tinta-2">
             <tr>
               <th className="p-3">#</th>
               <th className="p-3">Fecha</th>
@@ -75,9 +76,9 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
               <th className="p-3 text-right">Total</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-y divide-linea">
             {orders.map((o) => (
-              <tr key={o.id} className={o.status === "cancelado" ? "text-neutral-400" : ""}>
+              <tr key={o.id} className={o.status === "cancelado" ? "text-apagado" : ""}>
                 <td className="p-3">
                   <Link href={`/admin/pedidos/${o.id}`} className="font-medium underline">
                     {o.number}
@@ -87,16 +88,14 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
                 <td className="p-3">{o.customers?.name ?? "—"}</td>
                 <td className="p-3">{o.origin === "web" ? "Web" : "Local"}</td>
                 <td className="p-3">
-                  <span className={`rounded-full px-2 py-0.5 text-xs ${o.status === "nuevo" ? "bg-amber-100 text-amber-900" : "bg-neutral-100"}`}>
-                    {STATUS_LABEL[o.status]}
-                  </span>
+                  <StatusPill status={o.status} />
                 </td>
                 <td className="p-3 text-right">{formatARS(o.subtotal + o.shipping_cost)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {orders.length === 0 && <p className="p-6 text-center text-neutral-500">No hay pedidos.</p>}
+        {orders.length === 0 && <p className="p-6 text-center text-tinta-2">No hay pedidos.</p>}
       </div>
     </div>
   );

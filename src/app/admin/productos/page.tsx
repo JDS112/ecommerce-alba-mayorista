@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import { Star } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -30,14 +31,14 @@ export default async function ProductosPage() {
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Productos</h1>
+        <h1 className="text-[28px] font-bold tracking-tight">Productos</h1>
         <Link href="/admin/productos/nuevo" className={primaryButton}>
           Nuevo producto
         </Link>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 text-neutral-500">
+      <div className="overflow-x-auto rounded-2xl bg-white">
+        <table className="w-full min-w-[680px] text-left text-sm">
+          <thead className="border-b border-linea text-tinta-2">
             <tr>
               <th className="p-3">Producto</th>
               <th className="p-3">Categoría</th>
@@ -47,15 +48,15 @@ export default async function ProductosPage() {
               <th className="p-3">Stock</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-y divide-linea">
             {(products as unknown as Row[] | null)?.map((p) => (
-              <tr key={p.id} className={p.active ? "" : "text-neutral-400"}>
+              <tr key={p.id} className={p.active ? "" : "text-apagado"}>
                 <td className="p-3">
                   <Link href={`/admin/productos/${p.id}`} className="font-medium underline-offset-2 hover:underline">
                     {p.name}
                   </Link>
                   {!p.active && <span className="ml-2 text-xs">(oculto)</span>}
-                  {p.featured && <span className="ml-2 text-xs text-amber-700">★</span>}
+                  {p.featured && <Star size={13} aria-label="Destacado" className="ml-2 inline fill-coral text-coral" />}
                 </td>
                 <td className="p-3">{p.categories?.name ?? "—"}</td>
                 <td className="p-3">{formatARS(p.price_retail)}</td>
@@ -66,16 +67,16 @@ export default async function ProductosPage() {
             ))}
           </tbody>
         </table>
-        {!products?.length && <p className="p-6 text-center text-neutral-500">Todavía no hay productos.</p>}
+        {!products?.length && <p className="p-6 text-center text-tinta-2">Todavía no hay productos.</p>}
       </div>
-      <section className="max-w-md space-y-3 rounded-xl border border-neutral-200 bg-white p-5">
+      <section className="max-w-md space-y-3 rounded-2xl bg-white p-5">
         <h2 className="font-semibold">Categorías</h2>
-        <ul className="divide-y divide-neutral-100 text-sm">
+        <ul className="divide-y divide-linea text-sm">
           {categories?.map((c) => (
             <li key={c.id} className="flex items-center justify-between py-2">
               <span>{c.name}</span>
               <form action={deleteCategoryAction.bind(null, c.id)}>
-                <button className="text-xs text-red-700 underline">Borrar</button>
+                <button className="text-xs text-error underline">Borrar</button>
               </form>
             </li>
           ))}

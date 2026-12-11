@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -37,24 +38,24 @@ export default async function PedidoPage({ params }: PageProps<"/admin/pedidos/[
   if (!data) notFound();
   const o = data as unknown as Order;
   const cancelled = o.status === "cancelado";
-  const box = "space-y-3 rounded-xl border border-neutral-200 bg-white p-5";
+  const box = "space-y-3 rounded-2xl bg-white p-5";
 
   return (
     <div className="max-w-3xl space-y-6">
-      <Link href="/admin/pedidos" className="text-sm text-neutral-500 hover:underline">
-        ← Pedidos
+      <Link href="/admin/pedidos" className="inline-flex items-center gap-1 text-sm text-tinta-2 hover:text-tinta">
+        <ArrowLeft size={15} aria-hidden /> Pedidos
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">Pedido #{o.number}</h1>
-        <span className="rounded-full bg-neutral-100 px-3 py-1 text-sm">{STATUS_LABEL[o.status]}</span>
-        <span className="text-sm text-neutral-500">
+        <h1 className="text-[28px] font-bold tracking-tight">Pedido #{o.number}</h1>
+        <span className="rounded-full bg-niebla px-3 py-1 text-sm">{STATUS_LABEL[o.status]}</span>
+        <span className="text-sm text-tinta-2">
           {o.origin === "web" ? "Web" : "Local"} · {formatDateTimeAR(o.created_at)}
         </span>
       </div>
 
       <section className={box}>
         <h2 className="font-semibold">Prendas · precio {o.price_type}</h2>
-        <ul className="divide-y divide-neutral-100 text-sm">
+        <ul className="divide-y divide-linea text-sm">
           {o.order_items.map((i) => (
             <li key={i.id} className="flex justify-between py-1.5">
               <span>
@@ -64,7 +65,7 @@ export default async function PedidoPage({ params }: PageProps<"/admin/pedidos/[
             </li>
           ))}
         </ul>
-        <div className="space-y-1 border-t border-neutral-200 pt-2 text-sm">
+        <div className="space-y-1 border-t border-linea pt-2 text-sm">
           <p className="flex justify-between">
             <span>Subtotal</span>
             <span>{formatARS(o.subtotal)}</span>
@@ -87,25 +88,25 @@ export default async function PedidoPage({ params }: PageProps<"/admin/pedidos/[
             <Link href={`/admin/clientes/${o.customers.id}`} className="font-medium underline">
               {o.customers.name}
             </Link>
-            {o.customers.auth_user_id && <span className="ml-2 text-xs text-neutral-500">(con cuenta)</span>}
+            {o.customers.auth_user_id && <span className="ml-2 text-xs text-tinta-2">(con cuenta)</span>}
             <p>
               {o.customers.phone} · {o.customers.city ?? "—"}
             </p>
           </div>
         ) : (
-          <p className="text-sm text-neutral-500">Sin cliente asociado.</p>
+          <p className="text-sm text-tinta-2">Sin cliente asociado.</p>
         )}
         <p className="text-sm">
           Entrega: {o.delivery_method === "envio" ? "Envío" : o.delivery_method === "retiro" ? "Retiro en el local" : "—"}
           {o.payment_method && ` · Pago: ${o.payment_method}`}
         </p>
-        {o.notes && <p className="rounded-lg bg-neutral-50 p-3 text-sm">Notas: {o.notes}</p>}
+        {o.notes && <p className="rounded-lg bg-niebla p-3 text-sm">Notas: {o.notes}</p>}
         {o.customers && (
           <a
             href={whatsappUrl(o.customers.phone, `Hola ${o.customers.name}, te escribimos por tu pedido #${o.number}`)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block rounded-full bg-emerald-600 px-4 py-2 text-sm font-medium text-white"
+            className="inline-block rounded-full bg-ok px-4 py-2 text-sm font-medium text-white"
           >
             Escribir al cliente
           </a>

@@ -1,34 +1,30 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import { Hanken_Grotesk } from "next/font/google";
 import { requireAdmin } from "@/lib/auth";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getSettings } from "@/lib/settings";
+import { AdminNav } from "@/components/admin/AdminNav";
+
+const hanken = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
 export const metadata: Metadata = { title: { default: "Panel", template: "%s | Panel Alba" }, robots: { index: false } };
 
-const NAV = [
-  ["/admin", "Resumen"],
-  ["/admin/pedidos", "Pedidos"],
-  ["/admin/pos", "Punto de venta"],
-  ["/admin/productos", "Productos"],
-  ["/admin/stock", "Stock"],
-  ["/admin/clientes", "Clientes"],
-  ["/admin/configuracion", "Configuración"],
-] as const;
-
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
+  const db = supabaseAdmin();
+  const settings = await getSettings();
+  const [nuevos, bajos] = await Promise.all([
+    db.from("orders").select("id", { count: "exact", head: true }).eq("status", "nuevo"),
+    db
+      .from("variants")
+      .select("id, products!inner(active)", { count: "exact", head: true })
+      .eq("products.active", true)
+      .lte("stock", settings.low_stock_threshold),
+  ]);
   return (
-    <div className="flex min-h-screen flex-col bg-neutral-50 md:flex-row">
-      <nav className="flex gap-1 overflow-x-auto border-b border-neutral-200 bg-white p-2 md:w-52 md:shrink-0 md:flex-col md:border-b-0 md:border-r md:p-4">
-        <Link href="/" className="mb-2 hidden px-3 text-sm text-neutral-500 hover:underline md:block">
-          ← Ver tienda
-        </Link>
-        {NAV.map(([href, label]) => (
-          <Link key={href} href={href} className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium hover:bg-neutral-100">
-            {label}
-          </Link>
-        ))}
-      </nav>
-      <main className="flex-1 p-4 md:p-8">{children}</main>
+    <div className={`${hanken.variable} panel flex min-h-screen flex-col md:flex-row`}>
+      <AdminNav storeName={settings.store_name} badges={{ pedidos: nuevos.count ?? 0, stock: bajos.count ?? 0 }} />
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-8">{children}</main>
     </div>
   );
 }
