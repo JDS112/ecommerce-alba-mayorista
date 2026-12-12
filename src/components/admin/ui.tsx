@@ -4,7 +4,7 @@ import type { OrderStatus } from "@/lib/orders";
 import { STATUS_LABEL } from "@/lib/orders";
 
 export const inputClass =
-  "w-full rounded-lg border border-linea bg-white px-3 py-2 text-base text-tinta placeholder:text-apagado transition-colors hover:border-dia focus:border-ocaso";
+  "w-full rounded-lg border border-borde bg-white px-3 py-2 text-base text-tinta placeholder:text-apagado transition-colors hover:border-tinta-2 focus:border-hoja";
 export const primaryButton =
   "inline-flex items-center justify-center gap-2 rounded-full bg-noche px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-noche-2 disabled:bg-dia disabled:text-apagado";
 export const secondaryButton =
@@ -36,7 +36,7 @@ export function PageHeader({ title, sub, action, back }: { title: string; sub?: 
 export function StatusPill({ status }: { status: OrderStatus }) {
   const tone =
     status === "nuevo"
-      ? "bg-coral-suave text-coral-tinta"
+      ? "bg-flor-suave text-flor-tinta"
       : status === "cancelado"
         ? "bg-niebla text-apagado line-through"
         : status === "entregado"

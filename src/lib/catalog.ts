@@ -34,9 +34,10 @@ export async function listProducts(opts: { category?: string; q?: string; featur
 
 export async function listCategories() {
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.from("categories").select("id, name, slug").order("sort");
+  // "*" so the store keeps working before migration 0005 adds categories.image.
+  const { data, error } = await supabase.from("categories").select("*").order("sort");
   if (error) throw error;
-  return data;
+  return data as { id: string; name: string; slug: string; sort: number; image?: string | null }[];
 }
 
 export async function getProduct(slug: string) {
@@ -54,4 +55,21 @@ export async function getProduct(slug: string) {
         variants: Variant[];
       })
     | null;
+}
+
+/** True for photos uploaded through the admin (Supabase Storage), false for seed placeholders. */
+export const isUploadedPhoto = (src: string | undefined) => !!src && src.includes("/storage/v1/object/public/");
+
+/** One photo per category slug for the home page's category cards: the newest uploaded photo, else the newest of any kind. */
+export async function listCategoryCovers() {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("products").select("images, categories!inner(slug)").order("created_at", { ascending: false });
+  if (error) throw error;
+  const covers: Record<string, string> = {};
+  for (const p of data as unknown as { images: string[]; categories: { slug: string } }[]) {
+    const src = p.images[0];
+    const slug = p.categories.slug;
+    if (src && (!covers[slug] || (isUploadedPhoto(src) && !isUploadedPhoto(covers[slug])))) covers[slug] = src;
+  }
+  return covers;
 }

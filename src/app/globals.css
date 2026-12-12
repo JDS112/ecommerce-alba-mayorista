@@ -1,28 +1,29 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-hanken);
   --font-panel: var(--font-hanken);
 }
 
-/* Panel admin — "Primera luz": noche índigo, día lavanda, coral solo para lo pendiente. */
+/* Marca Alba (panel y tienda) — paleta del logo: tinta, niebla verde agua, hoja, y la flor turquesa para lo que importa. */
 @theme {
-  --color-noche: #1e1b3a;
-  --color-noche-2: #2d2952;
-  --color-noche-texto: #cfc8e6;
-  --color-noche-tenue: #8e86b5;
-  --color-niebla: #eeebf3;
-  --color-dia: #d9d2ee;
-  --color-linea: #e2ddec;
-  --color-tinta: #1b1830;
-  --color-tinta-2: #6b6488;
-  --color-apagado: #77728c;
-  --color-ocaso: #8e7cc3;
-  --color-coral: #ff6b4a;
-  --color-coral-fuerte: #e2502e;
-  --color-coral-texto: #c8432a;
-  --color-coral-suave: #ffe6df;
-  --color-coral-tinta: #b83a1e;
+  --color-noche: #141a1a;
+  --color-noche-2: #243030;
+  --color-noche-texto: #cbd8d6;
+  --color-noche-tenue: #8fa3a0;
+  --color-niebla: #edf5f4;
+  --color-dia: #cfe5e2;
+  --color-linea: #dbe9e7;
+  --color-borde: #7f9390;
+  --color-tinta: #141a1a;
+  --color-tinta-2: #566664;
+  --color-apagado: #627170;
+  --color-hoja: #2e6b68;
+  --color-flor: #55c4c4;
+  --color-flor-fuerte: #138583;
+  --color-flor-texto: #0d6f6d;
+  --color-flor-suave: #dbf2f1;
+  --color-flor-tinta: #0a5654;
   --color-ok: #1f7a55;
   --color-ok-suave: #e3f4ec;
   --color-error: #b42318;
@@ -35,14 +36,14 @@
   color: var(--color-tinta);
   background: var(--color-niebla);
   accent-color: var(--color-noche);
-  caret-color: var(--color-coral-fuerte);
+  caret-color: var(--color-flor-fuerte);
 }
 .panel ::selection {
-  background: var(--color-coral-suave);
+  background: var(--color-flor-suave);
   color: var(--color-tinta);
 }
 .panel :focus-visible {
-  outline: 2px solid var(--color-coral-fuerte);
+  outline: 2px solid var(--color-flor-fuerte);
   outline-offset: 2px;
 }
 .panel a {
@@ -51,4 +52,76 @@
 .panel * {
   scrollbar-color: var(--color-dia) transparent;
   scrollbar-width: thin;
+}
+/* Page titles echo the logo's serif; everything operational stays in the sans. */
+.panel h1 {
+  font-family: var(--font-caslon), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Tienda: same brand, white ground. Headings in the logo's serif; the rest in the sans. */
+.tienda {
+  accent-color: var(--color-noche);
+  caret-color: var(--color-flor-fuerte);
+}
+.tienda ::selection {
+  background: var(--color-flor-suave);
+  color: var(--color-tinta);
+}
+.tienda :focus-visible {
+  outline: 2px solid var(--color-flor-fuerte);
+  outline-offset: 2px;
+}
+.tienda a {
+  text-underline-offset: 3px;
+}
+.tienda :is(h1, h2) {
+  font-family: var(--font-caslon), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.tienda ::placeholder {
+  color: var(--color-apagado);
+}
+.tienda * {
+  scrollbar-color: var(--color-borde) transparent;
+  scrollbar-width: thin;
+}
+/* Phones: keep the footer clear of the product page's pinned buy bar. */
+@media (max-width: 767px) {
+  .tienda:has(.buybar) footer {
+    padding-bottom: 5.5rem;
+  }
+}
+
+/* Home "Destacados" strip: slow endless slide; stops on hover, keyboard focus or the Pausar button. */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-viewport {
+  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+}
+.marquee-track {
+  animation: marquee var(--marquee-duration) linear infinite;
+}
+.marquee[data-paused] .marquee-track,
+.marquee-viewport:hover .marquee-track,
+.marquee-viewport:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+  .marquee-viewport {
+    overflow-x: auto;
+    mask-image: none;
+  }
+  .marquee-clone,
+  .marquee-toggle {
+    display: none;
+  }
 }

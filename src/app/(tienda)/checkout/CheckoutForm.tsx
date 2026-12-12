@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart";
 import { priceCart } from "@/lib/pricing";
 import { formatARS } from "@/lib/format";
+import { buttonPrimary, fieldClass } from "@/components/store-ui";
 import { placeOrderAction } from "./actions";
 import { WholesaleNotice } from "../carrito/CartView";
 
-const input = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base";
+const input = fieldClass;
 
 type Props = { wholesaleMinQty: number; prefill: { name: string; phone: string; city: string }; loggedIn: boolean };
 
@@ -22,7 +23,7 @@ export function CheckoutForm({ wholesaleMinQty, prefill, loggedIn }: Props) {
   if (!ready) return null;
   if (lines.length === 0) {
     return (
-      <p className="py-16 text-center text-neutral-600">
+      <p className="py-16 text-center text-tinta-2">
         Tu carrito está vacío. <Link href="/catalogo" className="underline">Ver catálogo</Link>
       </p>
     );
@@ -86,15 +87,15 @@ export function CheckoutForm({ wholesaleMinQty, prefill, loggedIn }: Props) {
           <textarea name="notes" maxLength={500} rows={3} className={input} />
         </label>
         {error && (
-          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+          <p role="alert" className="rounded-sm bg-error-suave p-3 text-sm text-error">
             {error}
           </p>
         )}
-        <button disabled={pending} className="w-full rounded-full bg-neutral-900 py-3 text-sm font-medium text-white disabled:bg-neutral-400">
+        <button disabled={pending} className={`${buttonPrimary} w-full`}>
           {pending ? "Enviando…" : "Confirmar y enviar por WhatsApp"}
         </button>
         {!loggedIn && (
-          <p className="text-center text-sm text-neutral-500">
+          <p className="text-center text-sm text-tinta-2">
             ¿Querés guardar tu historial? <Link href="/registro?next=/checkout" className="underline">Creá una cuenta</Link> (opcional)
           </p>
         )}

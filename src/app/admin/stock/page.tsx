@@ -2,105 +2,209 @@ import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { z } from "zod";
+import { Pencil, X } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSettings } from "@/lib/settings";
 import { sortSizes } from "@/lib/catalog";
 import { formatDateTimeAR } from "@/lib/dates";
-import { inputClass } from "@/components/admin/ui";
+import { PageHeader, panelBox } from "@/components/admin/ui";
 import { StockAdjust } from "./StockAdjust";
+import { StockFilters, type StockFilter } from "./StockFilters";
+import { ZeroProduct } from "./ZeroProduct";
 
 export const metadata: Metadata = { title: "Stock" };
 
-type Row = { id: string; color: string; size: string; sku: string | null; stock: number; products: { name: string; active: boolean } };
+type Row = { id: string; color: string; size: string; sku: string | null; stock: number; products: { id: string; name: string; active: boolean } };
+type Movement = { id: string; delta: number; reason: string; note: string | null; created_at: string; orders: { number: number } | null };
 
 const REASON: Record<string, string> = { pedido: "Pedido web", venta_local: "Venta local", cancelacion: "Cancelación", ajuste: "Ajuste" };
 
 export default async function StockPage({ searchParams }: PageProps<"/admin/stock">) {
   await requireAdmin();
   const sp = await searchParams;
-  const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
-  const bajo = sp.bajo === "1";
-  const historyId = typeof sp.v === "string" && z.uuid().safeParse(sp.v).success ? sp.v : null;
+  const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  // `bajo=1` is the old link from the dashboard's low-stock card.
+  const filter: StockFilter = sp.f === "agotado" ? "agotado" : sp.f === "poco" || sp.bajo === "1" ? "poco" : "todo";
+  const selectedId = typeof sp.v === "string" && z.uuid().safeParse(sp.v).success ? sp.v : null;
   const db = supabaseAdmin();
   const settings = await getSettings();
+  const low = settings.low_stock_threshold;
   const [{ data }, history] = await Promise.all([
-    db.from("variants").select("id, color, size, sku, stock, products!inner(name, active)"),
-    historyId
-      ? db.from("stock_movements").select("id, delta, reason, note, created_at, orders(number)").eq("variant_id", historyId).order("created_at", { ascending: false }).limit(20)
+    db.from("variants").select("id, color, size, sku, stock, products!inner(id, name, active)"),
+    selectedId
+      ? db.from("stock_movements").select("id, delta, reason, note, created_at, orders(number)").eq("variant_id", selectedId).order("created_at", { ascending: false }).limit(15)
       : Promise.resolve({ data: null }),
   ]);
   // shortcut: loads all variants (Supabase caps a query at 1000 rows) and filters in memory; move filtering to SQL past ~1000 variants.
-  const rows = ((data ?? []) as unknown as Row[])
-    .filter((v) => !q || v.products.name.toLowerCase().includes(q) || (v.sku ?? "").toLowerCase().includes(q))
-    .filter((v) => !bajo || v.stock <= settings.low_stock_threshold)
-    .sort((a, b) => a.products.name.localeCompare(b.products.name) || a.color.localeCompare(b.color) || sortSizes(a.size, b.size));
-  const historyRow = historyId ? ((data ?? []) as unknown as Row[]).find((v) => v.id === historyId) : null;
+  const all = (data ?? []) as unknown as Row[];
+  const needle = q.toLowerCase();
+  const matchesText = (v: Row) => !needle || [v.products.name, v.color, v.sku ?? ""].some((s) => s.toLowerCase().includes(needle));
+  const matchesFilter = (v: Row, f: StockFilter) => (f === "agotado" ? v.stock === 0 : f === "poco" ? v.stock <= low : true);
+  const counts: Record<StockFilter, number> = {
+    todo: all.filter(matchesText).length,
+    poco: all.filter((v) => matchesText(v) && matchesFilter(v, "poco")).length,
+    agotado: all.filter((v) => matchesText(v) && matchesFilter(v, "agotado")).length,
+  };
+  const hit = (v: Row) => matchesText(v) && matchesFilter(v, filter);
+
+  // One block per product that has at least one matching variant; the block still shows its whole grid.
+  const groups = new Map<string, Row[]>();
+  for (const v of all) groups.set(v.products.id, [...(groups.get(v.products.id) ?? []), v]);
+  const products = [...groups.values()].filter((vs) => vs.some(hit)).sort((a, b) => a[0].products.name.localeCompare(b[0].products.name));
+
+  const selected = selectedId ? all.find((v) => v.id === selectedId) : undefined;
+  const units = all.reduce((n, v) => n + v.stock, 0);
+  const href = (v?: string) => {
+    const p = new URLSearchParams();
+    if (q) p.set("q", q);
+    if (filter !== "todo") p.set("f", filter);
+    if (v) p.set("v", v);
+    const s = p.toString();
+    return s ? `/admin/stock?${s}` : "/admin/stock";
+  };
+  const tone = (n: number) => (n === 0 ? "bg-error-suave text-error" : n <= low ? "bg-flor-suave text-flor-tinta" : "bg-white text-tinta");
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-[28px] font-bold tracking-tight">Stock</h1>
-      <form className="flex flex-wrap items-center gap-3" action="/admin/stock">
-        <input name="q" defaultValue={q} placeholder="Buscar producto o SKU" aria-label="Buscar" className={`${inputClass} max-w-xs`} />
-        <label className="inline-flex items-center gap-2 text-sm">
-          <input type="checkbox" name="bajo" value="1" defaultChecked={bajo} /> Solo poco stock (≤ {settings.low_stock_threshold})
-        </label>
-        <button className="rounded-full bg-noche px-4 py-2 text-sm text-white">Filtrar</button>
-      </form>
+    <div>
+      <PageHeader
+        title="Stock"
+        sub={
+          <>
+            {units.toLocaleString("es-AR")} prendas en total · {groups.size} productos
+          </>
+        }
+      />
+      <StockFilters q={q} filter={filter} counts={counts} low={low} />
 
-      {historyRow && (
-        <section className="rounded-2xl bg-white p-5">
-          <h2 className="mb-2 font-semibold">
-            Movimientos: {historyRow.products.name} · {historyRow.color} · {historyRow.size}
-          </h2>
-          <ul className="divide-y divide-linea text-sm">
-            {(history.data as unknown as { id: string; delta: number; reason: string; note: string | null; created_at: string; orders: { number: number } | null }[] | null)?.map((m) => (
-              <li key={m.id} className="flex gap-4 py-1.5">
-                <span className="w-32 text-tinta-2">{formatDateTimeAR(m.created_at)}</span>
-                <span className={`w-12 font-medium ${m.delta > 0 ? "text-ok" : "text-error"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
-                <span>
-                  {REASON[m.reason]}
-                  {m.orders && ` #${m.orders.number}`}
-                  {m.note && ` — ${m.note}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {!history.data?.length && <p className="text-sm text-tinta-2">Sin movimientos.</p>}
-        </section>
-      )}
-
-      <div className="overflow-x-auto rounded-2xl bg-white">
-        <table className="w-full min-w-[960px] text-left text-sm">
-          <thead className="border-b border-linea text-tinta-2">
-            <tr>
-              <th className="p-3">Producto</th>
-              <th className="p-3">Color</th>
-              <th className="p-3">Talle</th>
-              <th className="p-3">SKU</th>
-              <th className="p-3">Stock</th>
-              <th className="p-3">Movimiento</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-linea">
-            {rows.map((v) => (
-              <tr key={v.id} className={v.products.active ? "" : "text-apagado"}>
-                <td className="p-3">{v.products.name}</td>
-                <td className="p-3">{v.color}</td>
-                <td className="p-3">{v.size}</td>
-                <td className="p-3 text-xs">{v.sku}</td>
-                <td className="p-3">
-                  <Link href={`/admin/stock?v=${v.id}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={`underline ${v.stock <= settings.low_stock_threshold ? "font-semibold text-error" : ""}`}>
-                    {v.stock}
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-4">
+          {products.length === 0 && (
+            <p className={`${panelBox} text-center text-sm text-tinta-2`}>{filter === "agotado" ? "No hay talles agotados." : filter === "poco" ? `Nada con ${low} o menos.` : "No hay productos que coincidan."}</p>
+          )}
+          {products.map((vs) => {
+            const p = vs[0].products;
+            const colors = [...new Set(vs.map((v) => v.color))].sort((a, b) => a.localeCompare(b));
+            const sizes = [...new Set(vs.map((v) => v.size))].sort(sortSizes);
+            const cell = new Map(vs.map((v) => [`${v.color}|${v.size}`, v]));
+            const total = vs.reduce((n, v) => n + v.stock, 0);
+            return (
+              <section key={p.id} aria-labelledby={`p-${p.id}`} className="rounded-2xl bg-white p-4 md:p-5">
+                <header className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+                  <h2 id={`p-${p.id}`} className="mr-auto text-base font-semibold">
+                    {p.name}
+                    {!p.active && <span className="ml-2 rounded-sm bg-niebla px-1.5 py-0.5 text-xs font-medium text-tinta-2">Oculto en la tienda</span>}
+                  </h2>
+                  <span className="tabular-nums text-tinta-2">{total} en total</span>
+                  <Link href={`/admin/productos/${p.id}`} className="inline-flex items-center gap-1 text-tinta-2 hover:text-tinta">
+                    <Pencil size={14} aria-hidden /> Editar
                   </Link>
-                </td>
-                <td className="p-3">
-                  <StockAdjust variantId={v.id} label={`${v.products.name} ${v.color} ${v.size}`} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {rows.length === 0 && <p className="p-6 text-center text-tinta-2">No hay variantes que coincidan.</p>}
+                  <ZeroProduct productId={p.id} name={p.name} sizes={vs.filter((v) => v.stock > 0).length} units={total} />
+                </header>
+                <div className="overflow-x-auto">
+                  <table className="text-sm">
+                    <thead>
+                      <tr>
+                        <th className="sticky left-0 bg-white"><span className="sr-only">Color</span></th>
+                        {sizes.map((s) => (
+                          <th key={s} scope="col" className="min-w-14 px-1 pb-1.5 text-center text-xs font-medium text-tinta-2">
+                            {s}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {colors.map((c) => (
+                        <tr key={c}>
+                          <th scope="row" className="sticky left-0 z-10 whitespace-nowrap bg-white py-1 pr-4 text-left font-normal text-tinta-2">
+                            {c}
+                          </th>
+                          {sizes.map((s) => {
+                            const v = cell.get(`${c}|${s}`);
+                            if (!v) return <td key={s} className="p-1 text-center text-apagado" aria-label="No existe">·</td>;
+                            const on = v.id === selectedId;
+                            return (
+                              <td key={s} className="p-1">
+                                <Link
+                                  href={href(on ? undefined : v.id)}
+                                  scroll={false}
+                                  aria-current={on ? "true" : undefined}
+                                  aria-label={`${p.name}, ${c}, talle ${s}: ${v.stock} en stock`}
+                                  className={`flex h-10 min-w-12 items-center justify-center rounded-md border font-semibold tabular-nums transition-colors ${tone(v.stock)} ${
+                                    on ? "border-noche outline-2 outline-offset-1 outline-noche" : "border-linea hover:border-tinta-2"
+                                  } ${hit(v) ? "" : "opacity-35"}`}
+                                >
+                                  {v.stock}
+                                </Link>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+
+        <aside className={`${panelBox} order-first lg:sticky lg:top-6 lg:order-none ${selected ? "" : "hidden lg:block"}`} aria-label="Movimiento de stock">
+          {selected ? (
+            <div className="space-y-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-semibold">{selected.products.name}</h2>
+                  <p className="text-sm text-tinta-2">
+                    {selected.color} · talle {selected.size}
+                    {selected.sku && ` · ${selected.sku}`}
+                  </p>
+                </div>
+                <Link href={href()} scroll={false} aria-label="Cerrar" className="rounded-md p-1.5 text-tinta-2 hover:bg-niebla hover:text-tinta">
+                  <X size={18} aria-hidden />
+                </Link>
+              </div>
+              <StockAdjust key={selected.id} variantId={selected.id} stock={selected.stock} low={low} />
+              <section aria-labelledby="movimientos" className="border-t border-linea pt-5">
+                <h3 id="movimientos" className="mb-2 text-sm font-semibold">
+                  Últimos movimientos
+                </h3>
+                {(history.data as unknown as Movement[] | null)?.length ? (
+                  <ul className="divide-y divide-linea text-sm">
+                    {(history.data as unknown as Movement[]).map((m) => (
+                      <li key={m.id} className="flex items-baseline gap-3 py-2">
+                        <span className={`w-10 shrink-0 text-right font-semibold tabular-nums ${m.delta > 0 ? "text-ok" : "text-error"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block">
+                            {m.reason === "ajuste" && m.note ? m.note : REASON[m.reason]}
+                            {m.orders && ` #${m.orders.number}`}
+                          </span>
+                          <span className="block text-xs text-tinta-2">{formatDateTimeAR(m.created_at)}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-tinta-2">Todavía no tiene movimientos.</p>
+                )}
+              </section>
+            </div>
+          ) : (
+            <div className="space-y-4 text-sm text-tinta-2">
+              <p>Tocá un número de la grilla para sumar mercadería, registrar una salida o cargar un conteo.</p>
+              <ul className="space-y-2">
+                <li className="flex items-center gap-2">
+                  <span className="size-4 rounded-sm border border-linea bg-white" aria-hidden /> Con stock
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="size-4 rounded-sm bg-flor-suave" aria-hidden /> Poco stock ({low} o menos)
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="size-4 rounded-sm bg-error-suave" aria-hidden /> Agotado
+                </li>
+              </ul>
+            </div>
+          )}
+        </aside>
       </div>
     </div>
   );

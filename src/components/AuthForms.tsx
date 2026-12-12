@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { loginAction, registerAction, updateProfileAction, type FormState } from "@/app/(tienda)/cuenta/actions";
 
-export const inputClass = "w-full rounded-lg border border-neutral-300 px-3 py-2 text-base";
+import { buttonPrimary, fieldClass as inputClass } from "@/components/store-ui";
 
 function Field({ label, ...props }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
@@ -15,12 +15,12 @@ function Field({ label, ...props }: { label: string } & React.InputHTMLAttribute
 }
 
 function Feedback({ state }: { state: FormState }) {
-  if (state?.error) return <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{state.error}</p>;
-  if (state?.message) return <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{state.message}</p>;
+  if (state?.error) return <p role="alert" className="rounded-sm bg-error-suave p-3 text-sm text-error">{state.error}</p>;
+  if (state?.message) return <p role="status" className="rounded-sm bg-ok-suave p-3 text-sm text-ok">{state.message}</p>;
   return null;
 }
 
-const button = "w-full rounded-full bg-neutral-900 py-3 text-sm font-medium text-white disabled:bg-neutral-400";
+const button = `${buttonPrimary} w-full`;
 
 export function LoginForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(loginAction, undefined);

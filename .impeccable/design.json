@@ -1,0 +1,605 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T15:05:30.583Z",
+  "title": "Design System: Alba",
+  "extensions": {
+    "colorMeta": {
+      "noche": {
+        "role": "primary",
+        "displayName": "Night Ink",
+        "canonical": "#141a1a",
+        "tonalRamp": [
+          "#232929",
+          "#3d4a4a",
+          "#566b6b",
+          "#6d8e8e",
+          "#8fa6a6",
+          "#b1bfbf",
+          "#d2d8d8",
+          "#f1f3f3"
+        ]
+      },
+      "noche-2": {
+        "role": "primary",
+        "displayName": "Night Ink Raised",
+        "canonical": "#243030",
+        "tonalRamp": [
+          "#232929",
+          "#3c4a4a",
+          "#556c6c",
+          "#6c8f8f",
+          "#8ea7a7",
+          "#b1bfbf",
+          "#d2d9d9",
+          "#f1f3f3"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Night Ink (text)",
+        "canonical": "#141a1a",
+        "tonalRamp": [
+          "#232929",
+          "#3d4a4a",
+          "#566b6b",
+          "#6d8e8e",
+          "#8fa6a6",
+          "#b1bfbf",
+          "#d2d8d8",
+          "#f1f3f3"
+        ]
+      },
+      "hoja": {
+        "role": "secondary",
+        "displayName": "Leaf",
+        "canonical": "#2e6b68",
+        "tonalRamp": [
+          "#1d2f2e",
+          "#305755",
+          "#40817e",
+          "#4cafaa",
+          "#78beba",
+          "#a3cdcb",
+          "#cbdfde",
+          "#f0f5f4"
+        ]
+      },
+      "flor": {
+        "role": "tertiary",
+        "displayName": "Flower",
+        "canonical": "#55c4c4",
+        "tonalRamp": [
+          "#1b3131",
+          "#2c5b5b",
+          "#398989",
+          "#41baba",
+          "#71c5c5",
+          "#9fd1d1",
+          "#c9e1e1",
+          "#eff5f5"
+        ]
+      },
+      "flor-fuerte": {
+        "role": "tertiary",
+        "displayName": "Flower Strong",
+        "canonical": "#138583",
+        "tonalRamp": [
+          "#163736",
+          "#1f6866",
+          "#239e9c",
+          "#20dbd8",
+          "#59dcda",
+          "#91dfde",
+          "#c2e8e7",
+          "#eef7f6"
+        ]
+      },
+      "flor-texto": {
+        "role": "tertiary",
+        "displayName": "Flower Text",
+        "canonical": "#0d6f6d",
+        "tonalRamp": [
+          "#153837",
+          "#1d6a68",
+          "#1fa29f",
+          "#1be0dc",
+          "#56e0dd",
+          "#8fe1e0",
+          "#c1e9e8",
+          "#eef7f7"
+        ]
+      },
+      "flor-suave": {
+        "role": "tertiary",
+        "displayName": "Flower Wash",
+        "canonical": "#dbf2f1",
+        "tonalRamp": [
+          "#1c3130",
+          "#2d5a58",
+          "#3a8784",
+          "#43b8b3",
+          "#72c4c0",
+          "#9fd0ce",
+          "#c9e1e0",
+          "#eff5f5"
+        ]
+      },
+      "flor-tinta": {
+        "role": "tertiary",
+        "displayName": "Flower Deep",
+        "canonical": "#0a5654",
+        "tonalRamp": [
+          "#153837",
+          "#1d6a68",
+          "#1fa29e",
+          "#1be0db",
+          "#56e0dc",
+          "#8fe1df",
+          "#c1e9e8",
+          "#eef7f7"
+        ]
+      },
+      "niebla": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#edf5f4",
+        "tonalRamp": [
+          "#202d2b",
+          "#36514e",
+          "#497872",
+          "#5aa198",
+          "#82b4ae",
+          "#a9c7c3",
+          "#cedcda",
+          "#f1f4f4"
+        ]
+      },
+      "dia": {
+        "role": "neutral",
+        "displayName": "Day",
+        "canonical": "#cfe5e2",
+        "tonalRamp": [
+          "#202d2b",
+          "#35524e",
+          "#487972",
+          "#59a399",
+          "#81b5ae",
+          "#a8c7c3",
+          "#cedddb",
+          "#f1f4f4"
+        ]
+      },
+      "linea": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#dbe9e7",
+        "tonalRamp": [
+          "#212c2a",
+          "#384f4c",
+          "#4d746f",
+          "#609c93",
+          "#86b0aa",
+          "#abc5c1",
+          "#cfdbd9",
+          "#f1f4f3"
+        ]
+      },
+      "borde": {
+        "role": "neutral",
+        "displayName": "Field Stroke",
+        "canonical": "#7f9390",
+        "tonalRamp": [
+          "#242828",
+          "#3f4746",
+          "#5a6865",
+          "#738885",
+          "#93a2a0",
+          "#b4bcbb",
+          "#d3d7d7",
+          "#f2f3f3"
+        ]
+      },
+      "tinta-2": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#566664",
+        "tonalRamp": [
+          "#242828",
+          "#3f4846",
+          "#5a6866",
+          "#738886",
+          "#93a2a0",
+          "#b4bcbb",
+          "#d3d7d7",
+          "#f2f3f3"
+        ]
+      },
+      "apagado": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#627170",
+        "tonalRamp": [
+          "#252828",
+          "#404746",
+          "#5b6666",
+          "#758785",
+          "#95a1a0",
+          "#b4bcbb",
+          "#d3d7d7",
+          "#f2f3f3"
+        ]
+      },
+      "noche-texto": {
+        "role": "neutral",
+        "displayName": "Rail Text",
+        "canonical": "#cbd8d6",
+        "tonalRamp": [
+          "#232928",
+          "#3c4a48",
+          "#556c69",
+          "#6c8f8a",
+          "#8ea7a3",
+          "#b1bfbd",
+          "#d2d9d8",
+          "#f1f3f3"
+        ]
+      },
+      "noche-tenue": {
+        "role": "neutral",
+        "displayName": "Rail Dim",
+        "canonical": "#8fa3a0",
+        "tonalRamp": [
+          "#242828",
+          "#3f4847",
+          "#586966",
+          "#718a86",
+          "#92a3a1",
+          "#b3bdbc",
+          "#d3d8d7",
+          "#f2f3f3"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#434343",
+          "#616161",
+          "#7e7e7e",
+          "#9b9b9b",
+          "#b8b8b8",
+          "#d5d5d5",
+          "#f2f2f2"
+        ]
+      },
+      "ok": {
+        "role": "semantic",
+        "displayName": "OK",
+        "canonical": "#1f7a55",
+        "tonalRamp": [
+          "#193329",
+          "#276049",
+          "#2f926a",
+          "#34c88c",
+          "#67cfa5",
+          "#99d7be",
+          "#c6e4d8",
+          "#eff6f3"
+        ]
+      },
+      "ok-suave": {
+        "role": "semantic",
+        "displayName": "OK Wash",
+        "canonical": "#e3f4ec",
+        "tonalRamp": [
+          "#1d3027",
+          "#2e5845",
+          "#3d8463",
+          "#47b481",
+          "#75c19d",
+          "#a1cfb9",
+          "#cae0d6",
+          "#f0f5f2"
+        ]
+      },
+      "error": {
+        "role": "semantic",
+        "displayName": "Error",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#371815",
+          "#68241e",
+          "#a02a21",
+          "#dd2c1e",
+          "#de6158",
+          "#e09690",
+          "#e8c5c2",
+          "#f7eeee"
+        ]
+      },
+      "error-suave": {
+        "role": "semantic",
+        "displayName": "Error Wash",
+        "canonical": "#fdecea",
+        "tonalRamp": [
+          "#391814",
+          "#6b241b",
+          "#a52b1c",
+          "#e52c17",
+          "#e36253",
+          "#e3968d",
+          "#eac5c0",
+          "#f7eeed"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Stat Figure",
+        "purpose": "Big counts in the Resumen stat strip only."
+      },
+      "headline": {
+        "displayName": "Page Title",
+        "purpose": "One serif h1 per panel page, applied by the .panel h1 rule."
+      },
+      "title": {
+        "displayName": "Section Title",
+        "purpose": "Panel and section h2 headings, 16-18px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Working size for tables, lists, buttons; inputs run at 16px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Table headers, pills, counts, secondary row lines."
+      },
+      "store-heading": {
+        "displayName": "Store Heading",
+        "purpose": "Store h1 and h2 in Caslon 700 via .tienda :is(h1, h2): 30px page titles and section heads (24px on phones), 36px product title from sm, 20px side headings."
+      },
+      "nav-label": {
+        "displayName": "Nav Label",
+        "purpose": "Panel rail item labels at 15px."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Horizonte axis and 'ahora' tag, 'Portada' photo tag."
+      },
+      "micro-badge": {
+        "displayName": "Micro Badge",
+        "purpose": "Pending count pinned to an icon on the collapsed desktop rail only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "toggle-knob",
+        "value": "0 1px 3px rgb(20 26 26 / 0.25)",
+        "purpose": "White thumb of the on/off switch only; everything else is flat."
+      }
+    ],
+    "motion": [
+      {
+        "name": "color-transition",
+        "value": "color, background-color, border-color 150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover and state changes on buttons, chips, nav items, rows."
+      },
+      {
+        "name": "rail-collapse",
+        "value": "width 200ms ease-out",
+        "purpose": "Desktop rail open/collapse."
+      },
+      {
+        "name": "horizon-hover",
+        "value": "scale(1.25) / tick height 24px to 36px",
+        "purpose": "Hover emphasis on Horizonte order marks."
+      },
+      {
+        "name": "product-photo-hover",
+        "value": "transform scale(1.03) 500ms",
+        "purpose": "Store product card and category tile photos on hover."
+      }
+    ],
+    "focus": {
+      "value": "outline: 2px solid var(--color-flor-fuerte); outline-offset: 2px",
+      "purpose": ":focus-visible ring on both .panel and .tienda."
+    },
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink pill for the one main action in a page header.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5v14\"/></svg>Nueva venta en el local</button>",
+      "css": ".ds-btn-primary { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 9999px; background: var(--color-noche); color: #fff; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: var(--color-noche-2); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-flor-fuerte); outline-offset: 2px; } .ds-btn-primary:disabled { background: var(--color-dia); color: var(--color-apagado); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "White pill with hairline border for secondary actions.",
+      "html": "<button class=\"ds-btn-secondary\">Cancelar</button>",
+      "css": ".ds-btn-secondary { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--color-linea); border-radius: 9999px; background: #fff; color: var(--color-tinta); padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms, border-color 150ms; } .ds-btn-secondary:hover { border-color: var(--color-dia); background: var(--color-niebla); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-flor-fuerte); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Shared field: white, field-stroke border, leaf on focus, 16px text.",
+      "html": "<input class=\"ds-input\" placeholder=\"Buscar por nombre, color o código\">",
+      "css": ".ds-input { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-variant-numeric: tabular-nums; width: 100%; border: 1px solid var(--color-borde); border-radius: 8px; background: #fff; color: var(--color-tinta); padding: 8px 12px; font-size: 16px; transition: border-color 150ms; } .ds-input::placeholder { color: var(--color-apagado); } .ds-input:hover { border-color: var(--color-tinta-2); } .ds-input:focus { border-color: var(--color-hoja); } .ds-input:focus-visible { outline: 2px solid var(--color-flor-fuerte); outline-offset: 2px; }"
+    },
+    {
+      "name": "Nav Rail",
+      "kind": "nav",
+      "refersTo": "nav-rail",
+      "description": "Ink rail with resting, hover, and active items and a turquoise pending badge.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-rail-item\">Resumen</a><a class=\"ds-rail-item ds-on\" aria-current=\"page\"><span class=\"ds-dot\"></span>Pedidos<span class=\"ds-badge\">3</span></a><a class=\"ds-rail-item\">Productos</a></nav>",
+      "css": ".ds-rail { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; gap: 4px; width: 216px; padding: 12px; background: var(--color-noche); color: var(--color-noche-texto); } .ds-rail-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; font-size: 15px; font-weight: 500; cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-rail-item:hover { background: rgb(36 48 48 / 0.6); color: #fff; } .ds-rail-item.ds-on { background: var(--color-noche-2); color: #fff; } .ds-dot { width: 8px; height: 8px; border-radius: 9999px; background: var(--color-flor); } .ds-badge { margin-left: auto; border-radius: 9999px; background: var(--color-flor); color: var(--color-noche); padding: 0 8px; font-size: 12px; font-weight: 800; line-height: 20px; }"
+    },
+    {
+      "name": "Filter Chips",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Pill filters with count bubbles; active ink, alert counts turquoise, danger counts red.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-active\">Todos <span class=\"ds-n\">48</span></button><button class=\"ds-chip ds-alert\">Poco stock <span class=\"ds-n\">5</span></button><button class=\"ds-chip ds-danger\">Agotados <span class=\"ds-n\">2</span></button></div>",
+      "css": ".ds-chips { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; gap: 8px; } .ds-chip { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 9999px; background: #fff; color: var(--color-tinta-2); padding: 6px 12px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-chip:hover { color: var(--color-tinta); } .ds-chip .ds-n { border-radius: 9999px; padding: 0 6px; font-size: 12px; font-weight: 700; line-height: 20px; background: var(--color-niebla); } .ds-chip.ds-active { background: var(--color-noche); color: #fff; } .ds-chip.ds-active .ds-n { background: var(--color-noche-2); color: var(--color-noche-texto); } .ds-chip.ds-alert { color: var(--color-tinta); } .ds-chip.ds-alert:hover { background: var(--color-flor-suave); } .ds-chip.ds-alert .ds-n { background: var(--color-flor); color: var(--color-noche); } .ds-chip.ds-danger { color: var(--color-tinta); } .ds-chip.ds-danger:hover { background: var(--color-error-suave); } .ds-chip.ds-danger .ds-n { background: var(--color-error-suave); color: var(--color-error); } .ds-chip:focus-visible { outline: 2px solid var(--color-flor-fuerte); outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "refersTo": "status-pill-nuevo",
+      "description": "Order state pills: nuevo turquoise, entregado green, cancelado struck, others mist.",
+      "html": "<span class=\"ds-pill ds-nuevo\">Nuevo</span> <span class=\"ds-pill\">Confirmado</span> <span class=\"ds-pill ds-ok\">Entregado</span> <span class=\"ds-pill ds-cancel\">Cancelado</span>",
+      "css": ".ds-pill { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: inline-block; white-space: nowrap; border-radius: 9999px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: var(--color-niebla); color: var(--color-tinta-2); } .ds-pill.ds-nuevo { background: var(--color-flor-suave); color: var(--color-flor-tinta); } .ds-pill.ds-ok { background: var(--color-ok-suave); color: var(--color-ok); } .ds-pill.ds-cancel { color: var(--color-apagado); text-decoration: line-through; }"
+    },
+    {
+      "name": "Panel with Rows",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "White 16px-radius panel on mist with hairline-divided rows.",
+      "html": "<div class=\"ds-ground\"><section class=\"ds-panel\"><h2 class=\"ds-h2\">Pedidos que esperan</h2><a class=\"ds-row\"><b>#1042</b><span>María G. · 14 prendas</span><span class=\"ds-amt\">$ 186.400</span></a><a class=\"ds-row\"><b>#1043</b><span>Tienda Sol · 24 prendas</span><span class=\"ds-amt\">$ 312.000</span></a></section></div>",
+      "css": ".ds-ground { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-variant-numeric: tabular-nums; background: var(--color-niebla); padding: 20px; color: var(--color-tinta); } .ds-panel { background: #fff; border-radius: 16px; padding: 20px 0 4px; } .ds-h2 { margin: 0 24px 8px; font-size: 16px; font-weight: 600; } .ds-row { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 12px 24px; font-size: 14px; border-top: 1px solid var(--color-linea); cursor: pointer; transition: background-color 150ms; } .ds-row:hover { background: var(--color-niebla); } .ds-amt { font-weight: 600; }"
+    },
+    {
+      "name": "Horizonte del día",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "Signature 24h band: flat ink/leaf/day stripes, order ticks, turquoise new-order dots, ink now line.",
+      "html": "<div class=\"ds-hz\"><div class=\"ds-band\"><i style=\"left:0;width:25%;background:var(--color-noche)\"></i><i style=\"left:25%;width:4.17%;background:var(--color-hoja)\"></i><i style=\"left:29.17%;width:50%;background:var(--color-dia)\"></i><i style=\"left:79.17%;width:4.17%;background:var(--color-hoja)\"></i><i style=\"left:83.33%;width:16.67%;background:var(--color-noche)\"></i></div><b class=\"ds-tick\" style=\"left:38%\"></b><b class=\"ds-tick\" style=\"left:46%\"></b><b class=\"ds-new\" style=\"left:52%\"></b><span class=\"ds-now\" style=\"left:58%\"><em>ahora 13:55</em></span></div><div class=\"ds-axis\"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>",
+      "css": ".ds-hz { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-variant-numeric: tabular-nums; position: relative; height: 56px; margin-top: 28px; } .ds-band { position: absolute; inset: 0; overflow: hidden; border-radius: 6px; } .ds-band i { position: absolute; top: 0; bottom: 0; } .ds-tick { position: absolute; bottom: 0; width: 3px; height: 24px; transform: translateX(-50%); background: var(--color-tinta); transition: height 150ms; } .ds-tick:hover { height: 36px; } .ds-new { position: absolute; top: -8px; width: 16px; height: 16px; transform: translateX(-50%); border-radius: 9999px; border: 3px solid #fff; background: var(--color-flor-fuerte); transition: transform 150ms; } .ds-new:hover { transform: translateX(-50%) scale(1.25); } .ds-now { position: absolute; top: -8px; bottom: -8px; width: 2px; background: var(--color-tinta); } .ds-now em { position: absolute; top: -20px; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 11px; font-weight: 700; color: var(--color-tinta); } .ds-axis { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--color-tinta-2); }"
+    },
+    {
+      "name": "Store Header",
+      "kind": "nav",
+      "refersTo": "cart-count",
+      "description": "Ink notice strip over a white sticky header: logotype, Catálogo link, 4px search field, 40px icon links, square turquoise cart badge.",
+      "html": "<div class=\"ds-sh-wrap\"><p class=\"ds-sh-strip\">Precio mayorista llevando <strong>6+ prendas</strong></p><header class=\"ds-sh\"><b class=\"ds-sh-logo\">alba</b><a class=\"ds-sh-link\">Catálogo</a><input class=\"ds-sh-search\" placeholder=\"Buscar vestidos, remeras…\" aria-label=\"Buscar productos\"><a class=\"ds-sh-icon\" aria-label=\"Mi cuenta\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 4-6 8-6s8 2 8 6\"/></svg></a><a class=\"ds-sh-icon\" aria-label=\"Carrito, 3 prendas\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" aria-hidden=\"true\"><path d=\"M6 7h12l1 14H5z\"/><path d=\"M9 7a3 3 0 0 1 6 0\"/></svg><span class=\"ds-sh-n\">3</span></a></header></div>",
+      "css": ".ds-sh-wrap { font-family: 'Hanken Grotesk', system-ui, sans-serif; color: var(--color-tinta); } .ds-sh-strip { margin: 0; background: var(--color-noche); color: var(--color-noche-texto); padding: 8px 16px; text-align: center; font-size: 12px; } .ds-sh-strip strong { font-weight: 600; color: #fff; } .ds-sh { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: #fff; border-bottom: 1px solid var(--color-linea); } .ds-sh-logo { font-family: 'Libre Caslon Text', Georgia, serif; font-size: 28px; } .ds-sh-link { font-size: 14px; font-weight: 500; cursor: pointer; transition: color 150ms; } .ds-sh-link:hover { color: var(--color-hoja); } .ds-sh-search { flex: 1; max-width: 280px; margin-left: auto; border: 1px solid var(--color-borde); border-radius: 4px; background: #fff; padding: 8px 12px; font: inherit; font-size: 14px; color: var(--color-tinta); } .ds-sh-search::placeholder { color: var(--color-apagado); } .ds-sh-search:hover { border-color: var(--color-tinta-2); } .ds-sh-search:focus { border-color: var(--color-hoja); } .ds-sh-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 4px; cursor: pointer; transition: background-color 150ms; } .ds-sh-icon:hover { background: var(--color-niebla); } .ds-sh-link:focus-visible, .ds-sh-search:focus-visible, .ds-sh-icon:focus-visible { outline: 2px solid var(--color-flor-fuerte); outline-offset: 2px; } .ds-sh-n { position: absolute; top: 2px; right: 2px; display: inline-flex; align-items: center; justify-content: center; height: 18px; min-width: 18px; border-radius: 3px; padding: 0 4px; background: var(--color-flor); color: var(--color-noche); font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Store Hero Band",
+      "kind": "custom",
+      "refersTo": "store-band",
+      "description": "Two-column mist band (6px corners): logotype h1, wholesale rule with turquoise threshold, ink and outline 4px buttons; photo with a white caption bar.",
+      "html": "<section class=\"ds-hero\"><div class=\"ds-hero-text\"><h1 class=\"ds-hero-logo\">alba</h1><p class=\"ds-hero-p\">Venta mayorista y minorista. Llevando <strong>6 prendas o más</strong> (podés combinar productos), todo el pedido va a precio mayorista.</p><div class=\"ds-hero-ctas\"><a class=\"ds-sbtn\">Ver catálogo</a><a class=\"ds-sbtn ds-sbtn-2\">Cómo comprar</a></div></div><div class=\"ds-hero-photo\"><span class=\"ds-hero-cap\"><b>Vestido Lino Amapola</b><em><small>Mayorista</small>$ 27.500</em></span></div></section>",
+      "css": ".ds-hero { font-family: 'Hanken Grotesk', system-ui, sans-serif; display: grid; grid-template-columns: 1.15fr 1fr; overflow: hidden; border-radius: 6px; background: var(--color-niebla); color: var(--color-tinta); } .ds-hero-text { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 24px; padding: 40px; } .ds-hero-logo { margin: 0; font-family: 'Libre Caslon Text', Georgia, serif; font-weight: 700; font-size: 64px; line-height: 1; } .ds-hero-p { max-width: 28rem; margin: 0; font-size: 16px; color: var(--color-tinta-2); } .ds-hero-p strong { font-weight: 600; color: var(--color-flor-texto); } .ds-hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; } .ds-sbtn { display: inline-flex; align-items: center; border: 1px solid var(--color-noche); border-radius: 4px; background: var(--color-noche); color: #fff; padding: 12px 24px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 150ms; } .ds-sbtn:hover { background: var(--color-noche-2); } .ds-sbtn.ds-sbtn-2 { background: transparent; color: var(--color-tinta); } .ds-sbtn.ds-sbtn-2:hover { background: #fff; } .ds-sbtn:focus-visible { outline: 2px solid var(--color-flor-fuerte); outline-offset: 2px; } .ds-hero-photo { position: relative; min-height: 320px; background: var(--color-dia); } .ds-hero-cap { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: space-between; gap: 12px; border-radius: 4px; background: #fff; padding: 12px 16px; font-size: 14px; } .ds-hero-cap b { font-weight: 600; } .ds-hero-cap em { font-style: normal; font-weight: 600; color: var(--color-flor-texto); text-align: right; } .ds-hero-cap small { display: block; font-size: 12px; font-weight: 400; color: var(--color-tinta-2); }"
+    },
+    {
+      "name": "Product Card",
+      "kind": "card",
+      "refersTo": "product-image",
+      "description": "Borderless 4:5 photo on mist with 6px corners; name, wholesale price first in turquoise text, retail below in ink soft.",
+      "html": "<a class=\"ds-pc\"><div class=\"ds-pc-img\"></div><h3 class=\"ds-pc-name\">Vestido Lino Amapola</h3><p class=\"ds-pc-w\">$ 27.500 <span>mayorista</span></p><p class=\"ds-pc-r\">$ 38.900 minorista</p></a>",
+      "css": ".ds-pc { font-family: 'Hanken Grotesk', system-ui, sans-serif; display: block; width: 200px; color: var(--color-tinta); cursor: pointer; } .ds-pc-img { aspect-ratio: 4 / 5; border-radius: 6px; background: var(--color-niebla); transition: transform 500ms; } .ds-pc:hover .ds-pc-img { transform: scale(1.03); } .ds-pc:hover .ds-pc-name { text-decoration: underline; } .ds-pc:focus-visible { outline: 2px solid var(--color-flor-fuerte); outline-offset: 2px; } .ds-pc-name { margin: 12px 0 0; font-size: 14px; font-weight: 500; } .ds-pc-w { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--color-flor-texto); } .ds-pc-w span { font-weight: 400; } .ds-pc-r { margin: 0; font-size: 12px; color: var(--color-tinta-2); }"
+    },
+    {
+      "name": "Category Tabs and Variant Chips",
+      "kind": "chip",
+      "refersTo": "category-tab",
+      "description": "Catalog filters as underline tabs on a hairline track; variant chips are 4px rectangles, sold out struck through. No pills.",
+      "html": "<nav class=\"ds-tabs\" aria-label=\"Categorías\"><a class=\"ds-tab ds-on\" aria-current=\"page\">Todo</a><a class=\"ds-tab\">Vestidos</a><a class=\"ds-tab\">Blusas</a></nav><div class=\"ds-sc\"><button class=\"ds-var\">S</button><button class=\"ds-var ds-on\" aria-pressed=\"true\">M</button><button class=\"ds-var\">L</button><button class=\"ds-var\" disabled>XL</button></div>",
+      "css": ".ds-tabs { font-family: 'Hanken Grotesk', system-ui, sans-serif; display: flex; gap: 24px; border-bottom: 1px solid var(--color-linea); margin-bottom: 16px; } .ds-tab { margin-bottom: -1px; border-bottom: 2px solid transparent; padding: 12px 0; font-size: 14px; font-weight: 500; color: var(--color-tinta-2); cursor: pointer; transition: color 150ms, border-color 150ms; } .ds-tab:hover { border-color: var(--color-borde); color: var(--color-tinta); } .ds-tab.ds-on { border-color: var(--color-noche); color: var(--color-tinta); } .ds-sc { font-family: 'Hanken Grotesk', system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 8px; color: var(--color-tinta); } .ds-var { min-width: 48px; border: 1px solid var(--color-borde); border-radius: 4px; background: #fff; color: var(--color-tinta); padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; transition: border-color 150ms, background-color 150ms; } .ds-var:hover { border-color: var(--color-noche); } .ds-var.ds-on { border-color: var(--color-noche); background: var(--color-noche); color: #fff; } .ds-var:disabled { border-color: var(--color-linea); color: var(--color-apagado); text-decoration: line-through; cursor: not-allowed; } .ds-tab:focus-visible, .ds-var:focus-visible { outline: 2px solid var(--color-flor-fuerte); outline-offset: 2px; }"
+    },
+    {
+      "name": "Wholesale Notice",
+      "kind": "custom",
+      "refersTo": "wholesale-notice",
+      "description": "4px-corner notices: applied-wholesale in flower wash, the pending hint in mist.",
+      "html": "<p class=\"ds-wn\">¡Precio mayorista aplicado!</p><p class=\"ds-wn ds-wn-pend\">Sumá 2 prendas más para el precio mayorista.</p>",
+      "css": ".ds-wn { font-family: 'Hanken Grotesk', system-ui, sans-serif; margin: 0 0 8px; border-radius: 4px; padding: 12px; font-size: 14px; font-weight: 500; background: var(--color-flor-suave); color: var(--color-flor-tinta); } .ds-wn.ds-wn-pend { font-weight: 400; background: var(--color-niebla); color: var(--color-tinta); }"
+    },
+    {
+      "name": "Order Status Track",
+      "kind": "custom",
+      "refersTo": "order-track-dot",
+      "description": "Account order card (6px, hairline border) with a five-step track: 12px leaf dots, the store's only circles.",
+      "html": "<article class=\"ds-oc\"><header class=\"ds-oc-h\"><b>Pedido #1042</b><span>3 de diciembre de 2026</span></header><ol class=\"ds-tr\" aria-label=\"Estado: Pagado\"><li class=\"ds-done\"><i></i>Nuevo</li><li class=\"ds-done\"><i></i>Confirmado</li><li class=\"ds-cur\" aria-current=\"step\"><i></i>Pagado</li><li><i></i>Enviado</li><li><i></i>Entregado</li></ol></article>",
+      "css": ".ds-oc { font-family: 'Hanken Grotesk', system-ui, sans-serif; max-width: 520px; border: 1px solid var(--color-linea); border-radius: 6px; background: #fff; padding: 20px; color: var(--color-tinta); } .ds-oc-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; } .ds-oc-h b { font-weight: 600; } .ds-oc-h span { font-size: 14px; color: var(--color-tinta-2); } .ds-tr { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 4px; margin: 0; padding: 0; list-style: none; } .ds-tr li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--color-tinta-2); text-align: center; } .ds-tr li + li::before { content: ''; position: absolute; top: 5px; right: 50%; width: 100%; height: 2px; background: var(--color-linea); } .ds-tr li.ds-done + li::before, .ds-tr li.ds-done::before { background: var(--color-hoja); } .ds-tr i { position: relative; width: 12px; height: 12px; box-sizing: border-box; border-radius: 9999px; border: 2px solid var(--color-borde); background: #fff; } .ds-tr .ds-done { color: var(--color-hoja); } .ds-tr .ds-done i { border-color: var(--color-hoja); background: var(--color-hoja); } .ds-tr .ds-cur { font-weight: 600; color: var(--color-tinta); } .ds-tr .ds-cur i { border-color: var(--color-hoja); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Ink and First Light",
+    "overview": "The panel wears the logo. The logo's ink holds the structure: a dark rail down the left edge, the primary buttons, the active filter. The logo's turquoise flower is the only light in the room, and it is reserved for what is waiting on a person: new orders, pending badges, stock that is running out. Everything else sits on a pale sea-green mist with white working surfaces, so the eye lands on turquoise only when something needs an answer.\n\nThe world is flat and calm. Depth comes from tone (ink rail, mist ground, white panels), never from shadow. Type splits along one seam: page titles are set in a bold old-style serif that echoes the logotype, and everything operational (tables, figures, forms, navigation) is a sturdy grotesque with tabular figures, because this is a tool for counting dresses and pesos. Density is moderate: comfortable 20 to 24px panel padding, 14px body text, rows sized for a tablet thumb at the counter.\n\nThe signature is the Horizonte del día on the Resumen page: a 24-hour band in flat stripes of ink, leaf, and day, with the day's orders as ticks, new ones as turquoise dots, and an ink \"ahora\" line. It replaced an earlier indigo and coral \"Primera luz\" panel, which is no longer in code.\n\nThe store is the same logo opened outward. The ground turns white, the ink logotype sits in a white sticky header, and mist returns as bands with 6px corners: the two-column home hero, the \"Cómo comprar\" steps, the account side panel, the empty cart, the order-sent page; the footer is a full-width mist band. A thin ink strip above the header states the wholesale rule. The store has no pill shapes: buttons are ink rectangles with 4px corners, photos and cards have 6px corners, category filters are underline tabs, and the only circles are the 12px status dots on the account order track. Turquoise keeps its job of marking what matters to the person in front of it; for a shopper that is the wholesale deal: the wholesale price on every product, the cart count, and the \"precio mayorista aplicado\" notice. Headings (`h1`, `h2`) are set in the serif; everything else stays in the grotesque.",
+    "keyCharacteristics": [
+      "Panel: ink rail (collapsible to an isotype-only strip on desktop) carrying the white logotype.",
+      "Store: ink notice strip, white sticky header with the ink logotype, search, and icon links; white ground; mist bands for the hero, the buying steps, the footer, and the moments that frame a purchase.",
+      "Panel: mist ground, white panels. Both surfaces: no shadows.",
+      "Turquoise means \"waiting on you\" in the panel and \"the wholesale deal\" in the store; red means \"out\" or \"failed\"; green means \"done\".",
+      "Serif for page titles in the panel, for `h1` and `h2` in the store; grotesque for everything else (with tabular figures in the panel).",
+      "Panel: pill-shaped actions and status, softly rounded containers. Store: no pills; 4px-corner controls, 6px-corner photos and containers, underline tabs."
+    ],
+    "rules": [
+      {
+        "name": "The One Light Rule",
+        "body": "Turquoise appears only on things that are waiting on a person: new orders, pending counts, low stock. It is never decoration, never a brand flourish on a button, never a hover color for routine actions. In the store the same light marks the wholesale deal and nothing else: the wholesale price, the cart count, the wholesale rule, and the wholesale and added-to-cart notices.",
+        "section": "colors"
+      },
+      {
+        "name": "The Fill-or-Text Rule",
+        "body": "Use `flor` only as a fill behind ink text. On white, turquoise text or marks use `flor-fuerte` (figures, dots, focus) or `flor-texto` (sentences), never `flor`.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Out Rule",
+        "body": "Out-of-stock and errors are red; low-but-not-zero stock is turquoise. Do not blur them.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif Names, Sans Works Rule",
+        "body": "The serif is for headings and nothing else: in the panel, page titles (`h1`) only; in the store, `h1` and `h2`. Figures, buttons, prices, product names, and labels stay in Hanken Grotesk on both surfaces. The one exception is the large Leaf step numerals (1, 2, 3) in the store's \"Cómo comprar\" band, which are set in the serif as ornament, not as data.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "No uppercase labels, no letter-spaced small caps, no kickers above titles. Hierarchy comes from size and weight.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tone-Not-Shadow Rule",
+        "body": "Separate surfaces by background tone and hairlines (`linea`), never by drop shadows. The Horizonte stays flat stripes with hard edges, no gradients.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep turquoise for what waits on a person: new orders, pending badges, low stock (The One Light Rule).",
+      "Do put `flor` only behind Night Ink text; use `flor-fuerte` for turquoise figures and marks on white and `flor-texto` for turquoise sentences.",
+      "Do in the store, use turquoise for the wholesale deal only: the wholesale price in Flower Text semibold, the cart count as a square Flower badge, the applied-wholesale notice in Flower Wash.",
+      "Do set page titles as a plain `h1` inside `.panel`, and store headings as a plain `h1` or `h2` inside `.tienda`, so they pick up Libre Caslon Text 700; keep everything else in Hanken Grotesk.",
+      "Do separate surfaces with tone (Mist ground and white panels in the panel; white ground and Mist bands in the store) and Hairline dividers.",
+      "Do in the panel, use pills for actions, chips, status, and counts, and 8px to 16px radii for fields and containers.",
+      "Do in the store, use 4px corners (`rounded-sm`) for controls and small blocks, 6px (`rounded-md`) for photos and containers, and underline tabs for filters; build buttons and fields from `store-ui.ts`.",
+      "Do give every text field and selectable control on white a Field Stroke (`borde`) border; Hairline is for dividers, not controls.",
+      "Do keep inputs at 16px text so phones do not zoom.",
+      "Do use the white logotype from `public/brand/` on the ink rail (open and mobile) and the white isotype only on the collapsed desktop rail; in the store, the ink logotype in the header and hero, the 64px isotype in the empty-cart and order-sent bands, the 56px isotype in the empty order list, and the 96px logotype in the footer."
+    ],
+    "donts": [
+      "Don't use turquoise for decoration, routine hovers, or primary buttons; primary actions are Night Ink.",
+      "Don't add drop shadows to panels, buttons, or chips; the toggle knob is the only shadow.",
+      "Don't use gradients, including in the Horizonte; its bands are flat with hard edges.",
+      "Don't set section headings, figures, or labels in the serif.",
+      "Don't add uppercase or letter-spaced labels, or kickers above titles.",
+      "Don't color low-but-available stock red; red is for out of stock and errors only.",
+      "Don't bring back the indigo and coral \"Primera luz\" palette or a gray admin with a blue accent.",
+      "Don't use pill shapes anywhere in the store: no `rounded-full` buttons, chips, tabs, links, badges, or fields. The 12px order-track dots are the only circles.",
+      "Don't turn the store back into a gray, neutral Tailwind shop with a black hero block, or fill store buttons with turquoise; store actions are Night Ink (WhatsApp is the one OK-green exception)."
+    ]
+  }
+}

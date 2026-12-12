@@ -12,7 +12,7 @@ export default async function IngresarPage({ searchParams }: PageProps<"/ingresa
     <div className="mx-auto max-w-sm space-y-6 py-6">
       <h1 className="text-2xl font-semibold">Ingresar</h1>
       <LoginForm next={next} />
-      <p className="text-center text-sm text-neutral-600">
+      <p className="text-center text-sm text-tinta-2">
         ¿No tenés cuenta? <Link href={`/registro?next=${encodeURIComponent(next)}`} className="underline">Registrate</Link>. No es obligatorio para comprar.
       </p>
     </div>

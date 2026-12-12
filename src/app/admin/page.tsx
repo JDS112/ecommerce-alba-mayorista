@@ -27,9 +27,9 @@ const qty = (o: { order_items: { quantity: number }[] }) => o.order_items.reduce
 // Flat bands of the sky over 24 h (minutes): night, first light, day, dusk, night.
 const SKY = [
   { from: 0, to: 360, className: "bg-noche" },
-  { from: 360, to: 420, className: "bg-coral" },
+  { from: 360, to: 420, className: "bg-hoja" },
   { from: 420, to: 1140, className: "bg-dia" },
-  { from: 1140, to: 1200, className: "bg-ocaso" },
+  { from: 1140, to: 1200, className: "bg-hoja" },
   { from: 1200, to: 1440, className: "bg-noche" },
 ];
 const pct = (min: number) => `${(min / 1440) * 100}%`;
@@ -44,8 +44,8 @@ function DayHorizon({ orders, now }: { orders: DayOrder[]; now: Date }) {
           Horizonte del día <span className="font-normal text-tinta-2">· {orders.length} {orders.length === 1 ? "pedido" : "pedidos"}</span>
         </h2>
         {pending > 0 && (
-          <p className="flex items-center gap-2 text-sm font-semibold text-coral-texto">
-            <span aria-hidden className="size-2.5 rounded-full bg-coral" /> {pending} de hoy esperan respuesta
+          <p className="flex items-center gap-2 text-sm font-semibold text-flor-texto">
+            <span aria-hidden className="size-2.5 rounded-full bg-flor-fuerte" /> {pending} de hoy esperan respuesta
           </p>
         )}
       </div>
@@ -68,7 +68,7 @@ function DayHorizon({ orders, now }: { orders: DayOrder[]; now: Date }) {
                   aria-label={`Pedido ${o.number}, ${time}${isNew ? ", nuevo" : ""}`}
                   className={
                     isNew
-                      ? "absolute -top-2 size-4 -translate-x-1/2 rounded-full border-[3px] border-white bg-coral transition-transform hover:scale-125"
+                      ? "absolute -top-2 size-4 -translate-x-1/2 rounded-full border-[3px] border-white bg-flor-fuerte transition-transform hover:scale-125"
                       : `absolute bottom-0 h-6 w-[3px] -translate-x-1/2 hover:h-9 ${o.status === "cancelado" ? "bg-apagado/60" : m < 420 || m >= 1200 ? "bg-noche-texto" : "bg-tinta"}`
                   }
                   style={{ left: pct(m) }}
@@ -141,7 +141,7 @@ export default async function ResumenPage() {
       <section className={`${panelBox} grid gap-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-linea`} aria-label="Cifras de hoy">
         <Link href="/admin/pedidos?estado=nuevo" className="group sm:pr-6">
           <p className="text-sm font-medium text-tinta-2 group-hover:text-tinta">Pedidos nuevos</p>
-          <p className={`mt-2 text-6xl font-extrabold leading-none tracking-tighter ${newCount ? "text-coral-fuerte" : ""}`}>{newCount ?? 0}</p>
+          <p className={`mt-2 text-6xl font-extrabold leading-none tracking-tighter ${newCount ? "text-flor-fuerte" : ""}`}>{newCount ?? 0}</p>
           <p className="mt-2 text-sm text-tinta-2">{waitingOrders[0] ? `El más antiguo ${hoursAgo(waitingOrders[0].created_at, now)} · #${waitingOrders[0].number}` : "Nada pendiente"}</p>
         </Link>
         <div className="sm:px-6">
@@ -207,7 +207,7 @@ export default async function ResumenPage() {
                   <span className="min-w-0 truncate">
                     {v.products.name} <span className="text-tinta-2">· {v.color} · {v.size}</span>
                   </span>
-                  <span className={`text-base font-bold ${v.stock === 0 ? "text-coral-texto" : ""}`}>{v.stock === 0 ? "Agotado" : v.stock}</span>
+                  <span className={`text-base font-bold ${v.stock === 0 ? "text-error" : "text-flor-texto"}`}>{v.stock === 0 ? "Agotado" : v.stock}</span>
                 </li>
               ))}
             </ul>

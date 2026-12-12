@@ -12,9 +12,13 @@ describe("fitWithin", () => {
 });
 
 describe("needsShrink", () => {
-  it("shrinks heavy files and formats the store does not take", () => {
-    expect(needsShrink({ size: 6 * 1024 * 1024, type: "image/png" })).toBe(true);
+  it("re-encodes anything near 1 MB, and every PNG or unsupported format", () => {
+    expect(needsShrink({ size: 1024 * 1024, type: "image/jpeg" })).toBe(true);
+    expect(needsShrink({ size: 200_000, type: "image/png" })).toBe(true);
     expect(needsShrink({ size: 200_000, type: "image/gif" })).toBe(true);
+  });
+  it("leaves light JPEG and WEBP files alone", () => {
     expect(needsShrink({ size: 200_000, type: "image/jpeg" })).toBe(false);
+    expect(needsShrink({ size: 800_000, type: "image/webp" })).toBe(false);
   });
 });

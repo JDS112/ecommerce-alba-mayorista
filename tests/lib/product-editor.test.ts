@@ -26,13 +26,14 @@ describe("planVariants", () => {
 });
 
 describe("imageUrlAllowed", () => {
-  it("accepts this product's uploads and images it already had", () => {
-    expect(imageUrlAllowed(P, `${BASE}${P}/1f0e2d3c-4b5a-4968-8776-655443322110.jpg`, [])).toBe(true);
-    expect(imageUrlAllowed(P, "https://placehold.co/800x1000/png", ["https://placehold.co/800x1000/png"])).toBe(true);
+  it("accepts library photos (any product or category upload) and images it already had", () => {
+    expect(imageUrlAllowed(`${BASE}${P}/1f0e2d3c-4b5a-4968-8776-655443322110.jpg`, [])).toBe(true);
+    expect(imageUrlAllowed(`${BASE}categorias/${P}/1f0e2d3c-4b5a-4968-8776-655443322110.jpg`, [])).toBe(true);
+    expect(imageUrlAllowed("https://placehold.co/800x1000/png", ["https://placehold.co/800x1000/png"])).toBe(true);
   });
-  it("rejects foreign URLs and other products' files", () => {
-    expect(imageUrlAllowed(P, "https://evil.com/a.jpg", [])).toBe(false);
-    expect(imageUrlAllowed(P, `${BASE}otro/1f0e2d3c-4b5a-4968-8776-655443322110.jpg`, [])).toBe(false);
+  it("rejects foreign URLs and files outside the library paths", () => {
+    expect(imageUrlAllowed("https://evil.com/a.jpg", [])).toBe(false);
+    expect(imageUrlAllowed(`${BASE}otro/1f0e2d3c-4b5a-4968-8776-655443322110.jpg`, [])).toBe(false);
   });
 });
 

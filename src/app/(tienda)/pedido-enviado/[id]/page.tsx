@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -46,12 +47,13 @@ export default async function PedidoEnviado({ params }: PageProps<"/pedido-envia
     : null;
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 py-8 text-center">
+    <div className="mx-auto max-w-lg space-y-6 rounded-md bg-niebla px-6 py-10 text-center">
+      <Image src="/brand/alba-isotipo.svg" alt="" width={64} height={64} unoptimized className="mx-auto size-16" />
       <h1 className="text-2xl font-semibold">Pedido #{o.number} registrado</h1>
-      <p className="text-neutral-600">
+      <p className="text-tinta-2">
         Subtotal {formatARS(o.subtotal)} (precio {o.price_type}). Para confirmarlo y coordinar el pago, envianos el pedido por WhatsApp.
       </p>
-      {url ? <OpenWhatsApp url={url} /> : <p className="text-sm text-red-700">La tienda todavía no configuró su WhatsApp. Te vamos a contactar.</p>}
+      {url ? <OpenWhatsApp url={url} /> : <p className="text-sm text-error">La tienda todavía no configuró su WhatsApp. Te vamos a contactar.</p>}
     </div>
   );
 }

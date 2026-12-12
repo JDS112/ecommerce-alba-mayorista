@@ -1,5 +1,5 @@
 import { slugify } from "./slug";
-import { isProductImagePath } from "./upload-path";
+import { isStoreImagePath } from "./upload-path";
 
 export const SIZE_PRESETS = [
   { label: "S · M · L · XL", sizes: ["S", "M", "L", "XL"] },
@@ -38,11 +38,11 @@ export function planVariants(input: {
 
 const MARKER = "/storage/v1/object/public/products/";
 
-/** An image may be kept if the product already had it, or if it is one of this product's own uploads. */
-export function imageUrlAllowed(productId: string, url: string, current: string[]) {
+/** An image may be kept if the product already had it, or if it is any photo in the store's library (this product's uploads, other products', categories'). */
+export function imageUrlAllowed(url: string, current: string[]) {
   if (current.includes(url)) return true;
   const i = url.indexOf(MARKER);
-  return i > 0 && url.startsWith("https://") && isProductImagePath(productId, url.slice(i + MARKER.length));
+  return i > 0 && url.startsWith("https://") && isStoreImagePath(url.slice(i + MARKER.length));
 }
 
 export const storagePathOf = (url: string) => (url.includes(MARKER) ? url.split(MARKER)[1] : null);

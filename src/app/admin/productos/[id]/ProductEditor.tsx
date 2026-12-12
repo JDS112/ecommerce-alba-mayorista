@@ -11,6 +11,7 @@ import { sortSizes } from "@/lib/sizes";
 import { formatARS } from "@/lib/format";
 import { slugify } from "@/lib/slug";
 import { shrinkImage } from "@/lib/shrink-image";
+import { ImageLibrary } from "@/components/admin/ImageLibrary";
 import { Feedback, inputClass, primaryButton } from "@/components/admin/ui";
 import { createImageUploadsAction, deleteVariantAction, saveProductAction } from "../actions";
 
@@ -44,7 +45,7 @@ function TagInput({ values, locked, onChange, label, placeholder }: { values: st
     setDraft("");
   };
   return (
-    <div className="flex min-h-11 flex-wrap items-center gap-1.5 rounded-lg border border-linea bg-white px-2 py-1.5 focus-within:border-ocaso">
+    <div className="flex min-h-11 flex-wrap items-center gap-1.5 rounded-lg border border-linea bg-white px-2 py-1.5 focus-within:border-hoja">
       {values.map((v) => (
         <span key={v} className="inline-flex items-center gap-1 rounded-full bg-niebla py-1 pl-3 pr-1.5 text-sm font-medium">
           {v}
@@ -255,9 +256,19 @@ export function ProductEditor({ product, categories, created }: { product: Edito
         </section>
 
         <section className={section} aria-labelledby="fotos">
-          <div className="flex items-baseline justify-between">
-            <h2 id="fotos" className={sectionTitle}>Fotos</h2>
-            <span className="text-sm text-tinta-2">La primera es la portada</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="fotos" className={sectionTitle}>Fotos</h2>
+              <p className="text-sm text-tinta-2">La primera es la portada</p>
+            </div>
+            <ImageLibrary
+              multiple
+              exclude={photos.map((p) => p.url)}
+              onPick={(urls) => {
+                setPhotos((p) => [...p, ...urls.map((url) => ({ url }))]);
+                setDirty(true);
+              }}
+            />
           </div>
           <div
             onDragOver={(e) => {
@@ -270,7 +281,7 @@ export function ProductEditor({ product, categories, created }: { product: Edito
               setDragOver(false);
               addFiles([...e.dataTransfer.files]);
             }}
-            className={`mt-4 grid grid-cols-3 gap-3 rounded-xl transition-colors sm:grid-cols-4 ${dragOver ? "bg-niebla outline-2 outline-dashed outline-ocaso" : ""}`}
+            className={`mt-4 grid grid-cols-3 gap-3 rounded-xl transition-colors sm:grid-cols-4 ${dragOver ? "bg-niebla outline-2 outline-dashed outline-hoja" : ""}`}
           >
             {photos.map((p, i) => (
               <figure key={p.url} className="group relative">
@@ -305,7 +316,7 @@ export function ProductEditor({ product, categories, created }: { product: Edito
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-dia px-2 text-center text-sm text-tinta-2 transition-colors hover:border-ocaso hover:bg-niebla hover:text-tinta"
+              className="flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-dia px-2 text-center text-sm text-tinta-2 transition-colors hover:border-hoja hover:bg-niebla hover:text-tinta"
             >
               <ImagePlus size={24} strokeWidth={1.5} aria-hidden />
               <span>
@@ -348,7 +359,7 @@ export function ProductEditor({ product, categories, created }: { product: Edito
                     key={p.label}
                     type="button"
                     onClick={() => touch(setSizes)([...new Set([...sizes, ...p.sizes])].sort(sortSizes))}
-                    className="rounded-full border border-linea px-3 py-1 text-xs font-semibold text-tinta-2 transition-colors hover:border-ocaso hover:text-tinta"
+                    className="rounded-full border border-linea px-3 py-1 text-xs font-semibold text-tinta-2 transition-colors hover:border-hoja hover:text-tinta"
                   >
                     + {p.label}
                   </button>
@@ -393,7 +404,7 @@ export function ProductEditor({ product, categories, created }: { product: Edito
                                         await deleteVariantAction(product.id, v.id);
                                         setDeleted((d) => new Set(d).add(v.id));
                                       }}
-                                      className="absolute -right-1.5 -top-1.5 hidden rounded-full bg-white p-0.5 text-error shadow-[0_1px_4px_rgb(27_24_48/0.2)] group-hover/cell:block focus-visible:block"
+                                      className="absolute -right-1.5 -top-1.5 hidden rounded-full bg-white p-0.5 text-error shadow-[0_1px_4px_rgb(20_26_26/0.2)] group-hover/cell:block focus-visible:block"
                                     >
                                       <X size={12} aria-hidden />
                                     </button>
@@ -417,7 +428,7 @@ export function ProductEditor({ product, categories, created }: { product: Edito
                                     const cells = [...document.querySelectorAll<HTMLInputElement>("[data-stock-cell]")];
                                     cells[cells.indexOf(e.currentTarget) + 1]?.focus();
                                   }}
-                                  className="h-10 w-16 rounded-lg border border-linea bg-white text-center text-base font-semibold [appearance:textfield] placeholder:font-normal placeholder:text-apagado focus:border-ocaso [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                  className="h-10 w-16 rounded-lg border border-linea bg-white text-center text-base font-semibold [appearance:textfield] placeholder:font-normal placeholder:text-apagado focus:border-hoja [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                 />
                               )}
                             </td>
@@ -502,7 +513,7 @@ export function ProductEditor({ product, categories, created }: { product: Edito
                 <input type="checkbox" role="switch" checked={on as boolean} onChange={(e) => touch(set as (v: boolean) => void)(e.target.checked)} className="peer sr-only" />
                 <span
                   aria-hidden
-                  className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-dia transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgb(27_24_48/0.25)] after:transition-transform peer-checked:bg-noche peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-coral-fuerte"
+                  className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-dia transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgb(20_26_26/0.25)] after:transition-transform peer-checked:bg-noche peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-flor-fuerte"
                 />
               </label>
             ))}

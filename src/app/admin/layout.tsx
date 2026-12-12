@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { Hanken_Grotesk } from "next/font/google";
+import { cookies } from "next/headers";
 import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSettings } from "@/lib/settings";
 import { AdminNav } from "@/components/admin/AdminNav";
 
-const hanken = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
-
 export const metadata: Metadata = { title: { default: "Panel", template: "%s | Panel Alba" }, robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  await requireAdmin();
+  const user = await requireAdmin();
+  const collapsed = (await cookies()).get("admin-nav")?.value === "collapsed";
+  const email = user.email ?? "";
+  const name = (user.user_metadata?.name as string | undefined) || (user.user_metadata?.full_name as string | undefined) || email.split("@")[0] || "Admin";
   const db = supabaseAdmin();
   const settings = await getSettings();
   const [nuevos, bajos] = await Promise.all([
@@ -22,8 +23,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       .lte("stock", settings.low_stock_threshold),
   ]);
   return (
-    <div className={`${hanken.variable} panel flex min-h-screen flex-col md:flex-row`}>
-      <AdminNav storeName={settings.store_name} badges={{ pedidos: nuevos.count ?? 0, stock: bajos.count ?? 0 }} />
+    <div className="panel flex min-h-screen flex-col md:flex-row">
+      <AdminNav
+        storeName={settings.store_name}
+        badges={{ pedidos: nuevos.count ?? 0, stock: bajos.count ?? 0 }}
+        user={{ name, email }}
+        initialCollapsed={collapsed}
+      />
       <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-8">{children}</main>
     </div>
   );

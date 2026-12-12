@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart";
+import { formatARS } from "@/lib/format";
+import { buttonPrimary } from "@/components/store-ui";
 import type { Variant } from "@/lib/catalog";
 
 type Props = {
@@ -21,12 +24,12 @@ export function VariantPicker({ product, variants }: Props) {
   const [added, setAdded] = useState(false);
 
   if (variants.length === 0 || !variants.some((v) => v.stock > 0)) {
-    return <p className="rounded-lg bg-neutral-100 p-4 text-sm">Producto agotado por el momento.</p>;
+    return <p className="rounded-sm bg-error-suave p-4 text-sm text-error">Producto agotado por el momento.</p>;
   }
 
   const option = (active: boolean, disabled: boolean) =>
-    `min-w-12 rounded-lg border px-3 py-2 text-sm ${
-      disabled ? "cursor-not-allowed border-neutral-200 text-neutral-400 line-through" : active ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:border-neutral-900"
+    `min-w-12 rounded-sm border px-3 py-2 text-sm transition-colors ${
+      disabled ? "cursor-not-allowed border-linea text-apagado line-through" : active ? "border-noche bg-noche text-white" : "border-borde hover:border-noche"
     }`;
 
   return (
@@ -43,6 +46,7 @@ export function VariantPicker({ product, variants }: Props) {
                 setColor(c);
                 setVariantId(null);
                 setQty(1);
+                setAdded(false);
               }}
               className={option(c === color, false)}
             >
@@ -64,6 +68,7 @@ export function VariantPicker({ product, variants }: Props) {
               onClick={() => {
                 setVariantId(v.id);
                 setQty(1);
+                setAdded(false);
               }}
               className={option(v.id === variantId, v.stock === 0)}
             >
@@ -71,7 +76,7 @@ export function VariantPicker({ product, variants }: Props) {
             </button>
           ))}
         </div>
-        {selected && <p className="mt-2 text-xs text-neutral-500">{selected.stock} disponibles</p>}
+        {selected && <p className="mt-2 text-xs text-hoja">{selected.stock} disponibles</p>}
       </fieldset>
       <div className="flex items-center gap-3">
         <label htmlFor="qty" className="text-sm font-medium">
@@ -86,35 +91,59 @@ export function VariantPicker({ product, variants }: Props) {
           value={qty}
           disabled={!selected}
           onChange={(e) => setQty(Math.max(1, Math.min(selected?.stock ?? 1, Math.floor(Number(e.target.value) || 1))))}
-          className="w-20 rounded-lg border border-neutral-300 px-3 py-2 text-base"
+          className="w-20 rounded-sm border border-borde bg-white px-3 py-2 text-base transition-colors hover:border-tinta-2 focus:border-hoja"
         />
       </div>
-      <button
-        type="button"
-        disabled={!selected}
-        onClick={() => {
-          if (!selected) return;
-          add({
-            variantId: selected.id,
-            productId: product.id,
-            productName: product.name,
-            slug: product.slug,
-            image: product.image,
-            color: selected.color,
-            size: selected.size,
-            quantity: qty,
-            priceRetail: product.priceRetail,
-            priceWholesale: product.priceWholesale,
-          });
-          setAdded(true);
-        }}
-        className="w-full rounded-full bg-neutral-900 py-3 text-sm font-medium text-white disabled:bg-neutral-300"
-      >
-        {selected ? "Agregar al carrito" : "Elegí un talle"}
-      </button>
+      {/* Phones: the buy bar is pinned to the bottom of the screen; from md up it sits inline. */}
+      <div className="buybar fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-linea bg-white px-4 py-3 md:static md:z-auto md:block md:border-0 md:p-0">
+        <div className="min-w-0 flex-1 text-sm md:hidden" role="status">
+          {added ? (
+            <p className="font-medium text-flor-tinta">
+              Agregado al carrito.{" "}
+              <Link href="/carrito" className="font-semibold underline">
+                Ver carrito
+              </Link>
+            </p>
+          ) : (
+            <>
+              <p className="truncate font-medium">{selected ? `${selected.color} · ${selected.size} · ${qty} u.` : product.name}</p>
+              <p className="font-semibold text-flor-texto">
+                {formatARS(product.priceWholesale)} <span className="font-normal">mayorista</span>
+              </p>
+            </>
+          )}
+        </div>
+        <button
+          type="button"
+          disabled={!selected}
+          onClick={() => {
+            if (!selected) return;
+            add({
+              variantId: selected.id,
+              productId: product.id,
+              productName: product.name,
+              slug: product.slug,
+              image: product.image,
+              color: selected.color,
+              size: selected.size,
+              quantity: qty,
+              priceRetail: product.priceRetail,
+              priceWholesale: product.priceWholesale,
+            });
+            setAdded(true);
+          }}
+          className={`${buttonPrimary} shrink-0 md:w-full`}
+        >
+          <ShoppingBag size={17} aria-hidden />
+          {selected ? "Agregar al carrito" : "Elegí un talle"}
+        </button>
+      </div>
       {added && (
-        <p className="text-sm text-emerald-700" role="status">
-          Agregado. <Link href="/carrito" className="underline">Ver carrito</Link>
+        <p className="hidden rounded-sm bg-flor-suave px-4 py-3 text-sm text-flor-tinta md:block" role="status">
+          Agregado al carrito.{" "}
+          <Link href="/carrito" className="font-semibold underline">
+            Ver carrito
+          </Link>
         </p>
       )}
     </div>

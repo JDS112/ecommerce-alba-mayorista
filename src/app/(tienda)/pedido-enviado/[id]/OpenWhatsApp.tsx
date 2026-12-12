@@ -12,7 +12,7 @@ export function OpenWhatsApp({ url }: { url: string }) {
   }, [url]);
 
   return (
-    <a href={url} className="block rounded-full bg-emerald-600 py-3 text-sm font-medium text-white">
+    <a href={url} className="flex w-full items-center justify-center rounded-sm bg-ok px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90">
       Enviar pedido por WhatsApp
     </a>
   );

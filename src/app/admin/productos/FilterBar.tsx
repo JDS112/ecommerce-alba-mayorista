@@ -8,16 +8,18 @@ import { inputClass } from "@/components/admin/ui";
 
 const DEFAULTS: Filters = { q: "", categoria: "", estado: "todos", stock: "todos", orden: "nombre" };
 
-type Chip<K extends "estado" | "stock"> = { value: Filters[K]; label: string; count: number; alert?: boolean };
+type Chip<K extends "estado" | "stock"> = { value: Filters[K]; label: string; count: number; alert?: boolean; danger?: boolean };
 
 type Props = {
   filters: Filters;
+  shown: number;
+  total: number;
   categories: { id: string; name: string }[];
   estados: Chip<"estado">[];
   stocks: Chip<"stock">[];
 };
 
-export function FilterBar({ filters, categories, estados, stocks }: Props) {
+export function FilterBar({ filters, shown, total, categories, estados, stocks }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
@@ -43,12 +45,12 @@ export function FilterBar({ filters, categories, estados, stocks }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the typed text should retrigger
   }, [q]);
 
-  const chip = (active: boolean, alert?: boolean) =>
+  const chip = (active: boolean, alert?: boolean, danger?: boolean) =>
     `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-      active ? "bg-noche text-white" : alert ? "bg-white text-tinta hover:bg-coral-suave" : "bg-white text-tinta-2 hover:text-tinta"
+      active ? "bg-noche text-white" : danger ? "bg-white text-tinta hover:bg-error-suave" : alert ? "bg-white text-tinta hover:bg-flor-suave" : "bg-white text-tinta-2 hover:text-tinta"
     }`;
-  const count = (n: number, active: boolean, alert?: boolean) => (
-    <span className={`rounded-full px-1.5 text-xs font-bold leading-5 ${active ? "bg-noche-2 text-noche-texto" : alert && n > 0 ? "bg-coral text-noche" : "bg-niebla text-tinta-2"}`}>{n}</span>
+  const count = (n: number, active: boolean, alert?: boolean, danger?: boolean) => (
+    <span className={`rounded-full px-1.5 text-xs font-bold leading-5 ${active ? "bg-noche-2 text-noche-texto" : danger && n > 0 ? "bg-error-suave text-error" : alert && n > 0 ? "bg-flor text-noche" : "bg-niebla text-tinta-2"}`}>{n}</span>
   );
   const dirty = JSON.stringify({ ...filters, q }) !== JSON.stringify(DEFAULTS);
 
@@ -107,8 +109,8 @@ export function FilterBar({ filters, categories, estados, stocks }: Props) {
           {stocks.map((s) => {
             const on = filters.stock === s.value;
             return (
-              <button key={s.value} type="button" aria-pressed={on} onClick={() => go({ stock: s.value })} className={chip(on, s.alert)}>
-                {s.label} {count(s.count, on, s.alert)}
+              <button key={s.value} type="button" aria-pressed={on} onClick={() => go({ stock: s.value })} className={chip(on, s.alert, s.danger)}>
+                {s.label} {count(s.count, on, s.alert, s.danger)}
               </button>
             );
           })}
@@ -125,6 +127,11 @@ export function FilterBar({ filters, categories, estados, stocks }: Props) {
           >
             <X size={14} aria-hidden /> Limpiar filtros
           </button>
+        )}
+        {shown !== total && (
+          <p className="ml-auto text-sm text-tinta-2 tabular-nums" aria-live="polite">
+            <strong className="font-semibold text-tinta">{shown}</strong> de {total} productos
+          </p>
         )}
       </div>
     </div>
