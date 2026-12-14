@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import type { Metadata } from "next";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSettings } from "@/lib/settings";
@@ -7,7 +7,7 @@ import { Pos, type PosCustomer, type PosVariant } from "./Pos";
 export const metadata: Metadata = { title: "Punto de venta" };
 
 export default async function PosPage() {
-  await requireAdmin();
+  await requireStaff();
   const db = supabaseAdmin();
   // shortcut: loads every active variant and customer up front (1000-row cap each); switch to server search past that.
   const [{ data: variants }, { data: customers }, settings] = await Promise.all([

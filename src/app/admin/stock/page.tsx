@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { z } from "zod";
@@ -20,7 +20,7 @@ type Movement = { id: string; delta: number; reason: string; note: string | null
 const REASON: Record<string, string> = { pedido: "Pedido web", venta_local: "Venta local", cancelacion: "Cancelación", ajuste: "Ajuste" };
 
 export default async function StockPage({ searchParams }: PageProps<"/admin/stock">) {
-  await requireAdmin();
+  await requireStaff();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   // `bajo=1` is the old link from the dashboard's low-stock card.

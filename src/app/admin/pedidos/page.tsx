@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { StatusPill } from "@/components/admin/ui";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -22,7 +22,7 @@ type Row = {
 };
 
 export default async function PedidosPage({ searchParams }: PageProps<"/admin/pedidos">) {
-  await requireAdmin();
+  await requireStaff();
   const sp = await searchParams;
   const estado = typeof sp.estado === "string" && sp.estado in STATUS_LABEL ? sp.estado : "";
   const origen = sp.origen === "web" || sp.origen === "local" ? sp.origen : "";

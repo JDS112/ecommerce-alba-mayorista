@@ -4,24 +4,25 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Boxes, ClipboardList, Images, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Settings, Shirt, Store, Users } from "lucide-react";
+import { ArrowUpRight, Boxes, ClipboardList, Images, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Settings, Shirt, Store, UserCog, Users } from "lucide-react";
 import { adminSignOutAction } from "@/app/admin/actions";
 
 const NAV = [
   { href: "/admin", label: "Resumen", icon: LayoutDashboard },
   { href: "/admin/pedidos", label: "Pedidos", icon: ClipboardList, badge: "pedidos" },
   { href: "/admin/pos", label: "Punto de venta", icon: Store },
-  { href: "/admin/productos", label: "Productos", icon: Shirt },
+  { href: "/admin/productos", label: "Productos", icon: Shirt, owner: true },
   { href: "/admin/stock", label: "Stock", icon: Boxes, badge: "stock" },
-  { href: "/admin/imagenes", label: "Imágenes", icon: Images },
+  { href: "/admin/imagenes", label: "Imágenes", icon: Images, owner: true },
   { href: "/admin/clientes", label: "Clientes", icon: Users },
-  { href: "/admin/configuracion", label: "Configuración", icon: Settings },
+  { href: "/admin/empleados", label: "Empleados", icon: UserCog, owner: true },
+  { href: "/admin/configuracion", label: "Configuración", icon: Settings, owner: true },
 ] as const;
 
 type Props = {
   storeName: string;
   badges: { pedidos: number; stock: number };
-  user: { name: string; email: string };
+  user: { name: string; email: string; role: "duena" | "vendedor" };
   initialCollapsed: boolean;
 };
 
@@ -96,7 +97,7 @@ export function AdminNav({ storeName, badges, user, initialCollapsed }: Props) {
       </div>
 
       <nav aria-label="Panel" className="flex gap-1 overflow-x-auto px-3 pb-3 [scrollbar-width:none]! md:flex-col md:pb-0">
-        {NAV.map(({ href, label, icon: Icon, ...rest }) => {
+        {NAV.filter((n) => user.role === "duena" || !("owner" in n)).map(({ href, label, icon: Icon, ...rest }) => {
           const count = "badge" in rest ? badges[rest.badge] : 0;
           const on = active(href);
           return (
@@ -146,7 +147,7 @@ export function AdminNav({ storeName, badges, user, initialCollapsed }: Props) {
           <div className={`min-w-0 flex-1 ${c ? "sr-only" : ""}`}>
             <p className="truncate text-sm font-semibold text-white">{user.name}</p>
             <p className="truncate text-xs text-noche-tenue" title={user.email}>
-              {user.email}
+              {user.role === "duena" ? "Dueña" : "Vendedor"} · {user.email}
             </p>
           </div>
           <form action={adminSignOutAction}>

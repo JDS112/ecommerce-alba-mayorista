@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireStaff } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export type OrderState = { error?: string; message?: string } | undefined;
@@ -17,7 +17,7 @@ function refresh(orderId: string) {
 const statusSchema = z.object({ orderId: z.uuid(), status: z.enum(["nuevo", "confirmado", "pagado", "enviado", "entregado"]) });
 
 export async function setOrderStatusAction(_: OrderState, form: FormData): Promise<OrderState> {
-  await requireAdmin();
+  await requireStaff();
   const d = statusSchema.safeParse(Object.fromEntries(form));
   if (!d.success) return { error: "Estado inválido." };
   // neq guard makes it atomic: a cancelled order can't be reopened (its stock was already returned).
@@ -44,7 +44,7 @@ export async function cancelOrderAction(orderId: string): Promise<OrderState> {
 const shippingSchema = z.object({ orderId: z.uuid(), shippingCost: z.coerce.number().int().min(0).max(10_000_000) });
 
 export async function setShippingCostAction(_: OrderState, form: FormData): Promise<OrderState> {
-  await requireAdmin();
+  await requireStaff();
   const d = shippingSchema.safeParse(Object.fromEntries(form));
   if (!d.success) return { error: "Monto inválido." };
   const { error } = await supabaseAdmin().from("orders").update({ shipping_cost: d.data.shippingCost }).eq("id", d.data.orderId);

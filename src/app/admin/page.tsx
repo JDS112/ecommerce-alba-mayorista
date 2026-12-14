@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
+import { SellerHome } from "./SellerHome";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSettings } from "@/lib/settings";
 import { hoursAgo, minutesOfDayAR, startOfTodayAR } from "@/lib/dates";
@@ -101,7 +102,7 @@ async function statOrders(from: string) {
   for (let i = 0; ; i += 1000) {
     const { data, error } = await db
       .from("orders")
-      .select("created_at, origin, price_type, subtotal, discount, total, order_items(product_name, quantity, unit_price)")
+      .select("created_at, origin, price_type, subtotal, discount, total, seller_id, order_items(product_name, quantity, unit_price)")
       .neq("status", "cancelado")
       .gte("created_at", from)
       .order("created_at")
@@ -113,7 +114,8 @@ async function statOrders(from: string) {
 }
 
 export default async function ResumenPage({ searchParams }: PageProps<"/admin">) {
-  await requireAdmin();
+  const staff = await requireStaff();
+  if (staff.role === "vendedor") return <SellerHome userId={staff.user.id} name={staff.name} />;
   const db = supabaseAdmin();
   const settings = await getSettings();
   const now = new Date();
@@ -136,6 +138,8 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
       .limit(8),
     statOrders(statsFrom(period, now)),
   ]);
+  const { data: staffRows } = await db.from("admins").select("user_id, name");
+  const staffName = new Map((staffRows ?? []).map((a) => [a.user_id as string, (a.name as string) || "Sin nombre"]));
   const stats = buildStats(history, period, now);
   const dayOrders = (today.data ?? []) as unknown as DayOrder[];
   const sold = dayOrders.filter((o) => o.status !== "cancelado");
@@ -274,6 +278,28 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
             <PriceSplit mayorista={stats.mayorista} minorista={stats.minorista} />
           </section>
         </div>
+
+        {stats.bySeller.length > 0 && (
+          <section className={panelBox} aria-labelledby="vendedores">
+            <h3 id="vendedores" className="mb-4 font-semibold">
+              Ventas del local por vendedor
+            </h3>
+            <ol className="space-y-3">
+              {stats.bySeller.map((s) => (
+                <li key={s.id} className="grid grid-cols-[minmax(0,10rem)_1fr] items-center gap-3 text-sm">
+                  <span className="truncate">{staffName.get(s.id) ?? "Ex empleado"}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="h-4 rounded-r-[4px] bg-hoja" style={{ width: `${Math.max(2, (s.amount / stats.bySeller[0].amount) * 75)}%` }} />
+                    <span className="whitespace-nowrap text-xs font-semibold tabular-nums">{formatARS(s.amount)}</span>
+                    <span className="whitespace-nowrap text-xs text-tinta-2">
+                      · {s.sales} {s.sales === 1 ? "venta" : "ventas"}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
         <section className={panelBox} aria-labelledby="horas">
           <h3 id="horas" className="mb-1 font-semibold">Días y horas fuertes</h3>

@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -18,7 +18,7 @@ type Row = {
 };
 
 export default async function ClientesPage({ searchParams }: PageProps<"/admin/clientes">) {
-  await requireAdmin();
+  await requireStaff();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const { data } = await supabaseAdmin()

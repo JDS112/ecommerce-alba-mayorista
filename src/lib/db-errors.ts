@@ -10,6 +10,8 @@ export function orderErrorMessage(err: { message: string }, names: Record<string
     case "CANTIDAD_INVALIDA":
     case "CARRITO_VACIO":
       return "Revisá las cantidades del carrito";
+    case "VENDEDOR_INVALIDO":
+      return "Tu usuario no está habilitado para vender. Pedile acceso a la dueña.";
     case "DESCUENTO_INVALIDO":
       return "El descuento no puede superar el total del ticket";
     case "CLIENTE_REQUERIDO":

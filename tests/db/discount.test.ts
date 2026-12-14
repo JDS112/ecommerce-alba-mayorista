@@ -4,18 +4,21 @@ import { createDb, asService } from "./harness";
 
 let db: PGlite;
 let variant: string; // stock 20, retail 10000
+const SELLER = "11111111-1111-4111-8111-111111111111";
 
 beforeEach(async () => {
   db = await createDb();
   const p = await db.query<{ id: string }>("insert into products (name, slug, price_retail, price_wholesale) values ('Vestido', 'vestido', 10000, 7000) returning id");
+  await db.query("insert into auth.users (id, email) values ($1, 'lucia@alba.test')", [SELLER]);
+  await db.query("insert into admins (user_id, name, role) values ($1, 'Lucía', 'vendedor')", [SELLER]);
   variant = (await db.query<{ id: string }>("insert into variants (product_id, color, size, stock) values ($1, 'Negro', 'M', 20) returning id", [p.rows[0].id])).rows[0].id;
 });
 
-function sale(kind: string, value: number, quantity = 2) {
+function sale(kind: string, value: number, quantity = 2, seller: string | null = SELLER) {
   return asService(db, (tx) =>
     tx.query<{ r: { order_id: string; subtotal: number; discount: number; total: number } }>(
-      "select place_local_sale($1::jsonb, null, null, 'minorista', 'efectivo', $2, $3) as r",
-      [JSON.stringify([{ variant_id: variant, quantity }]), kind, value],
+      "select place_local_sale($1::jsonb, null, null, 'minorista', 'efectivo', $2, $3, $4) as r",
+      [JSON.stringify([{ variant_id: variant, quantity }]), kind, value, seller],
     ),
   ).then((res) => res.rows[0].r);
 }
@@ -42,6 +45,15 @@ describe("place_local_sale", () => {
     await expect(sale("raro", 1)).rejects.toThrow("DESCUENTO_INVALIDO");
     expect(await stock()).toBe(20);
     expect(await db.query("select 1 from orders")).toMatchObject({ rows: [] });
+  });
+
+  it("records who sold it, and refuses unknown or inactive sellers", async () => {
+    await sale("ninguno", 0);
+    expect((await db.query("select seller_id from orders")).rows).toEqual([{ seller_id: SELLER }]);
+    await expect(sale("ninguno", 0, 1, null)).rejects.toThrow("VENDEDOR_INVALIDO");
+    await db.query("update admins set active = false");
+    await expect(sale("ninguno", 0)).rejects.toThrow("VENDEDOR_INVALIDO");
+    expect(await stock()).toBe(18);
   });
 
   it("total follows a later shipping cost", async () => {

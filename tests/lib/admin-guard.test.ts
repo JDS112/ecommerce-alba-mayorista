@@ -10,8 +10,8 @@ function pages(dir: string): string[] {
 }
 
 describe("admin pages", () => {
-  it("every admin page calls requireAdmin itself (layout checks don't guard page segments)", () => {
-    const missing = pages("src/app/admin").filter((p) => !/await requireAdmin\(\)/.test(readFileSync(p, "utf8")));
+  it("every admin page calls requireAdmin or requireStaff itself (layout checks don't guard page segments)", () => {
+    const missing = pages("src/app/admin").filter((p) => !/await require(Admin|Staff)\(\)/.test(readFileSync(p, "utf8")));
     expect(missing).toEqual([]);
   });
 });

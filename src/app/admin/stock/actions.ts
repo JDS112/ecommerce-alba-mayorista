@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { needsNote, stockDelta } from "@/lib/stock";
 
@@ -17,7 +17,7 @@ const schema = z.object({
 });
 
 export async function adjustStockAction(_: StockState, form: FormData): Promise<StockState> {
-  await requireAdmin();
+  await requireStaff();
   const d = schema.safeParse(Object.fromEntries(form));
   if (!d.success) return { error: "Revisá la cantidad y el motivo." };
   const { variantId, mode, qty, reason, note } = d.data;
@@ -46,7 +46,7 @@ const zeroSchema = z.object({
 
 /** Leaves every variant of one product at 0, one logged movement per variant, all with the same reason. */
 export async function zeroProductStockAction(_: StockState, form: FormData): Promise<StockState> {
-  await requireAdmin();
+  await requireStaff();
   const d = zeroSchema.safeParse(Object.fromEntries(form));
   if (!d.success) return { error: "Elegí un motivo." };
   const { productId, reason, note } = d.data;

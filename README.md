@@ -20,7 +20,8 @@ Tienda online mayorista/minorista con pedidos por WhatsApp, cuentas de cliente o
    4. `supabase/migrations/0004_grants.sql`
    5. `supabase/migrations/0005_category_image.sql`
    6. `supabase/migrations/0006_discount.sql`
-   7. (opcional, datos de prueba) `supabase/seed.sql`. Antes de cargar el catálogo real, borrá esos productos desde el panel o con `delete from products;`.
+   7. `supabase/migrations/0007_staff.sql`
+   8. (opcional, datos de prueba) `supabase/seed.sql`. Antes de cargar el catálogo real, borrá esos productos desde el panel o con `delete from products;`.
 
    Con la CLI también funciona: `npx supabase link --project-ref <ref>` y después `npx supabase db push`.
 3. En **Project Settings → API** copiá la URL del proyecto, la `anon key` y la `service_role key`.
@@ -44,13 +45,13 @@ npm run dev                  # http://localhost:3000
 
 1. En Supabase, **Authentication → URL Configuration**:
    - **Site URL**: el dominio de la tienda (en local, `http://localhost:3000`).
-   - **Redirect URLs**: agregá `<dominio>/auth/callback`.
+   - **Redirect URLs**: agregá `<dominio>/auth/callback` y `<dominio>/auth/invitacion` (la segunda es para invitar empleados).
 2. Registrate en la tienda (`/registro`) con el email del dueño y confirmá el email.
-3. En el **SQL Editor** de Supabase, convertí esa cuenta en admin:
+3. En el **SQL Editor** de Supabase, convertí esa cuenta en dueña (acceso total):
    ```sql
    insert into admins select id from auth.users where email = 'TU-EMAIL';
    ```
-4. Entrá a `/admin`. Ahí podés agregar más admins repitiendo el paso 3 con otro email.
+4. Entrá a `/admin`. Para sumar empleados usá **Empleados** en el panel: les llega una invitación por mail para crear su contraseña. Para que ese mail salga a cualquier dirección, configurá un SMTP propio en **Authentication → Emails** (el de Supabase solo manda a los miembros del equipo del proyecto).
 
 ## 4. Primeros pasos en el panel
 

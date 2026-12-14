@@ -6,12 +6,15 @@ export type StatOrder = {
   discount: number;
   /** subtotal + shipping − discount */
   total: number;
+  /** Who rang it up (counter sales); null for web orders and sales before 0007_staff. */
+  seller_id: string | null;
   order_items: { product_name: string; quantity: number; unit_price: number }[];
 };
 
 export type DayTotal = { day: string; web: number; local: number };
 export type Seller = { name: string; pieces: number; amount: number };
 export type Split = { pieces: number; amount: number };
+export type SellerTotal = { id: string; amount: number; sales: number };
 export type Stats = {
   days: number;
   daily: DayTotal[];
@@ -22,6 +25,8 @@ export type Stats = {
   top: Seller[];
   mayorista: Split;
   minorista: Split;
+  /** Counter sales per seller, biggest first. */
+  bySeller: SellerTotal[];
   /** heat[weekday 0=lunes][hour 0–23] = orders */
   heat: number[][];
 };
@@ -50,6 +55,7 @@ export function buildStats(orders: StatOrder[], days: number, now = new Date()):
   const heat = Array.from({ length: 7 }, () => Array<number>(24).fill(0));
   const mayorista = { pieces: 0, amount: 0 };
   const minorista = { pieces: 0, amount: 0 };
+  const sellerMap = new Map<string, SellerTotal>();
   let total = 0;
   let prevTotal = 0;
   let count = 0;
@@ -66,6 +72,12 @@ export function buildStats(orders: StatOrder[], days: number, now = new Date()):
     slot[o.origin === "web" ? "web" : "local"] += amount;
     total += amount;
     count++;
+    if (o.origin === "local" && o.seller_id) {
+      const s = sellerMap.get(o.seller_id) ?? { id: o.seller_id, amount: 0, sales: 0 };
+      s.amount += amount;
+      s.sales++;
+      sellerMap.set(o.seller_id, s);
+    }
     heat[(d.getUTCDay() + 6) % 7][d.getUTCHours()]++;
     const qty = o.order_items.reduce((n, i) => n + i.quantity, 0);
     pieces += qty;
@@ -81,5 +93,6 @@ export function buildStats(orders: StatOrder[], days: number, now = new Date()):
   }
 
   const top = [...sellers.values()].sort((a, b) => b.pieces - a.pieces || b.amount - a.amount).slice(0, 8);
-  return { days, daily, total, prevTotal, orders: count, pieces, top, mayorista, minorista, heat };
+  const bySeller = [...sellerMap.values()].sort((a, b) => b.amount - a.amount);
+  return { days, daily, total, prevTotal, orders: count, pieces, top, mayorista, minorista, bySeller, heat };
 }

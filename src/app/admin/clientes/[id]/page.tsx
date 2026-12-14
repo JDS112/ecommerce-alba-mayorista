@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,7 +22,7 @@ type Customer = {
 };
 
 export default async function ClientePage({ params }: PageProps<"/admin/clientes/[id]">) {
-  await requireAdmin();
+  const { role } = await requireStaff();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { data } = await supabaseAdmin()
@@ -48,7 +48,7 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
           {c.email && ` · ${c.email}`} · {c.auth_user_id ? "Con cuenta" : "Invitado"}
         </p>
         <p className="text-sm">Total comprado: <strong>{formatARS(total)}</strong></p>
-        <CustomerForm id={c.id} type={c.type} notes={c.notes ?? ""} />
+        {role === "duena" ? <CustomerForm id={c.id} type={c.type} notes={c.notes ?? ""} /> : c.notes && <p className="rounded-lg bg-niebla p-3 text-sm">Notas: {c.notes}</p>}
       </section>
       <section className={box}>
         <h2 className="font-semibold">Pedidos</h2>

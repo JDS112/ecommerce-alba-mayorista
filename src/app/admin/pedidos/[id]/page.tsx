@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,17 +24,18 @@ type Order = {
   discount: number;
   total: number;
   notes: string | null;
+  seller: { name: string } | null;
   customers: { id: string; name: string; phone: string; city: string | null; auth_user_id: string | null } | null;
   order_items: { id: string; product_name: string; color: string; size: string; quantity: number; unit_price: number }[];
 };
 
 export default async function PedidoPage({ params }: PageProps<"/admin/pedidos/[id]">) {
-  await requireAdmin();
+  const { role } = await requireStaff();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { data } = await supabaseAdmin()
     .from("orders")
-    .select("*, customers(id, name, phone, city, auth_user_id), order_items(id, product_name, color, size, quantity, unit_price)")
+    .select("*, seller:admins(name), customers(id, name, phone, city, auth_user_id), order_items(id, product_name, color, size, quantity, unit_price)")
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
@@ -107,6 +108,7 @@ export default async function PedidoPage({ params }: PageProps<"/admin/pedidos/[
         <p className="text-sm">
           Entrega: {o.delivery_method === "envio" ? "Envío" : o.delivery_method === "retiro" ? "Retiro en el local" : "—"}
           {o.payment_method && ` · Pago: ${o.payment_method}`}
+          {o.seller && ` · Vendió: ${o.seller.name}`}
         </p>
         {o.notes && <p className="rounded-lg bg-niebla p-3 text-sm">Notas: {o.notes}</p>}
         {o.customers && (
@@ -126,7 +128,7 @@ export default async function PedidoPage({ params }: PageProps<"/admin/pedidos/[
           <h2 className="font-semibold">Gestión</h2>
           <StatusForm orderId={o.id} status={o.status} />
           <ShippingForm orderId={o.id} shippingCost={o.shipping_cost} />
-          <CancelOrderButton orderId={o.id} number={o.number} />
+          {role === "duena" && <CancelOrderButton orderId={o.id} number={o.number} />}
         </section>
       )}
     </div>
