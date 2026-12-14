@@ -7,6 +7,8 @@ import { hoursAgo, minutesOfDayAR, startOfTodayAR } from "@/lib/dates";
 import { formatARS } from "@/lib/format";
 import type { OrderStatus } from "@/lib/orders";
 import { Empty, PageHeader, StatusPill, panelBox, primaryButton } from "@/components/admin/ui";
+import { PERIODS, buildStats, statsFrom, type Period, type StatOrder } from "@/lib/stats";
+import { HourHeat, PriceSplit, SalesChart, TopProducts } from "./Charts";
 
 type DayOrder = {
   id: string;
@@ -15,7 +17,7 @@ type DayOrder = {
   origin: "web" | "local";
   created_at: string;
   subtotal: number;
-  shipping_cost: number;
+  total: number;
   price_type: string;
   order_items: { quantity: number }[];
 };
@@ -92,16 +94,36 @@ function DayHorizon({ orders, now }: { orders: DayOrder[]; now: Date }) {
   );
 }
 
-export default async function ResumenPage() {
+/** Non-cancelled orders since `from`, paged past PostgREST's 1000-row cap. */
+async function statOrders(from: string) {
+  const db = supabaseAdmin();
+  const rows: StatOrder[] = [];
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await db
+      .from("orders")
+      .select("created_at, origin, price_type, subtotal, discount, total, order_items(product_name, quantity, unit_price)")
+      .neq("status", "cancelado")
+      .gte("created_at", from)
+      .order("created_at")
+      .range(i, i + 999);
+    if (error) throw error;
+    rows.push(...(data as unknown as StatOrder[]));
+    if (data.length < 1000) return rows;
+  }
+}
+
+export default async function ResumenPage({ searchParams }: PageProps<"/admin">) {
   await requireAdmin();
   const db = supabaseAdmin();
   const settings = await getSettings();
   const now = new Date();
-  const [today, waiting, low] = await Promise.all([
-    db.from("orders").select("id, number, status, origin, created_at, subtotal, shipping_cost, price_type, order_items(quantity)").gte("created_at", startOfTodayAR(now)).order("created_at"),
+  const asked = Number((await searchParams).dias);
+  const period: Period = PERIODS.find((p) => p === asked) ?? 30;
+  const [today, waiting, low, history] = await Promise.all([
+    db.from("orders").select("id, number, status, origin, created_at, subtotal, total, price_type, order_items(quantity)").gte("created_at", startOfTodayAR(now)).order("created_at"),
     db
       .from("orders")
-      .select("id, number, status, origin, created_at, subtotal, shipping_cost, price_type, order_items(quantity), customers(name, city)")
+      .select("id, number, status, origin, created_at, subtotal, total, price_type, order_items(quantity), customers(name, city)")
       .eq("status", "nuevo")
       .order("created_at")
       .limit(8),
@@ -112,10 +134,12 @@ export default async function ResumenPage() {
       .lte("stock", settings.low_stock_threshold)
       .order("stock")
       .limit(8),
+    statOrders(statsFrom(period, now)),
   ]);
+  const stats = buildStats(history, period, now);
   const dayOrders = (today.data ?? []) as unknown as DayOrder[];
   const sold = dayOrders.filter((o) => o.status !== "cancelado");
-  const sales = sold.reduce((n, o) => n + o.subtotal + o.shipping_cost, 0);
+  const sales = sold.reduce((n, o) => n + o.total, 0);
   const pieces = sold.reduce((n, o) => n + qty(o), 0);
   const wholesalePieces = sold.filter((o) => o.price_type === "mayorista").reduce((n, o) => n + qty(o), 0);
   const waitingOrders = (waiting.data ?? []) as unknown as Waiting[];
@@ -141,19 +165,19 @@ export default async function ResumenPage() {
       <section className={`${panelBox} grid gap-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-linea`} aria-label="Cifras de hoy">
         <Link href="/admin/pedidos?estado=nuevo" className="group sm:pr-6">
           <p className="text-sm font-medium text-tinta-2 group-hover:text-tinta">Pedidos nuevos</p>
-          <p className={`mt-2 text-6xl font-extrabold leading-none tracking-tighter ${newCount ? "text-flor-fuerte" : ""}`}>{newCount ?? 0}</p>
+          <p className={`mt-2 text-6xl font-extrabold leading-none tracking-tighter [font-variant-numeric:proportional-nums] ${newCount ? "text-flor-fuerte" : ""}`}>{newCount ?? 0}</p>
           <p className="mt-2 text-sm text-tinta-2">{waitingOrders[0] ? `El más antiguo ${hoursAgo(waitingOrders[0].created_at, now)} · #${waitingOrders[0].number}` : "Nada pendiente"}</p>
         </Link>
         <div className="sm:px-6">
           <p className="text-sm font-medium text-tinta-2">Ventas de hoy</p>
-          <p className="mt-2 text-5xl font-extrabold leading-none tracking-tighter md:text-6xl">{formatARS(sales)}</p>
+          <p className="mt-3 text-4xl font-bold leading-none tracking-tight [font-variant-numeric:proportional-nums]">{formatARS(sales)}</p>
           <p className="mt-2 text-sm text-tinta-2">
             {sold.filter((o) => o.origin === "web").length} web · {sold.filter((o) => o.origin === "local").length} local
           </p>
         </div>
         <div className="sm:pl-6">
           <p className="text-sm font-medium text-tinta-2">Prendas vendidas</p>
-          <p className="mt-2 text-6xl font-extrabold leading-none tracking-tighter">{pieces}</p>
+          <p className="mt-3 text-4xl font-bold leading-none tracking-tight [font-variant-numeric:proportional-nums]">{pieces}</p>
           <p className="mt-2 text-sm text-tinta-2">{wholesalePieces} a precio mayorista</p>
         </div>
       </section>
@@ -181,7 +205,7 @@ export default async function ResumenPage() {
                       </span>
                     </span>
                     <span className="text-right">
-                      <span className="block text-sm font-semibold">{formatARS(o.subtotal + o.shipping_cost)}</span>
+                      <span className="block text-sm font-semibold">{formatARS(o.total)}</span>
                       <StatusPill status={o.status} />
                     </span>
                   </Link>
@@ -214,6 +238,48 @@ export default async function ResumenPage() {
           )}
         </section>
       </div>
+
+      <section aria-labelledby="negocio" className="space-y-5 pt-4">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-linea">
+          <h2 id="negocio" className="pb-2.5 text-xl font-semibold">Cómo viene el negocio</h2>
+          <nav aria-label="Período" className="flex gap-5">
+            {PERIODS.map((p) => (
+              <Link
+                key={p}
+                href={p === 30 ? "/admin" : `/admin?dias=${p}`}
+                scroll={false}
+                aria-current={p === period ? "page" : undefined}
+                className={`-mb-px border-b-2 pb-2.5 text-sm font-medium transition-colors ${p === period ? "border-noche text-tinta" : "border-transparent text-tinta-2 hover:text-tinta"}`}
+              >
+                {p} días
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        <section className={panelBox} aria-labelledby="ventas">
+          <h3 id="ventas" className="sr-only">Ventas por día</h3>
+          <SalesChart daily={stats.daily} total={stats.total} prevTotal={stats.prevTotal} orders={stats.orders} />
+        </section>
+
+        <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <section className={panelBox} aria-labelledby="top">
+            <h3 id="top" className="mb-4 font-semibold">
+              Más vendidos <span className="font-normal text-tinta-2">· prendas</span>
+            </h3>
+            <TopProducts top={stats.top} />
+          </section>
+          <section className={panelBox} aria-labelledby="precio">
+            <h3 id="precio" className="mb-4 font-semibold">Mayorista y minorista</h3>
+            <PriceSplit mayorista={stats.mayorista} minorista={stats.minorista} />
+          </section>
+        </div>
+
+        <section className={panelBox} aria-labelledby="horas">
+          <h3 id="horas" className="mb-1 font-semibold">Días y horas fuertes</h3>
+          <HourHeat heat={stats.heat} />
+        </section>
+      </section>
     </div>
   );
 }

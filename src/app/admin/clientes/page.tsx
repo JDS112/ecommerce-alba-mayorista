@@ -14,7 +14,7 @@ type Row = {
   city: string | null;
   type: string;
   auth_user_id: string | null;
-  orders: { status: string; subtotal: number; shipping_cost: number }[];
+  orders: { status: string; total: number }[];
 };
 
 export default async function ClientesPage({ searchParams }: PageProps<"/admin/clientes">) {
@@ -23,7 +23,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const { data } = await supabaseAdmin()
     .from("customers")
-    .select("id, name, phone, city, type, auth_user_id, orders(status, subtotal, shipping_cost)")
+    .select("id, name, phone, city, type, auth_user_id, orders(status, total)")
     .order("created_at", { ascending: false });
   // shortcut: in-memory search over up to 1000 customers (Supabase row cap); move to SQL when the list grows.
   const digits = q.replace(/\D/g, "");
@@ -64,7 +64,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
                   <td className="p-3 capitalize">{c.type}</td>
                   <td className="p-3">{c.auth_user_id ? "Sí" : "—"}</td>
                   <td className="p-3">{valid.length}</td>
-                  <td className="p-3 text-right">{formatARS(valid.reduce((n, o) => n + o.subtotal + o.shipping_cost, 0))}</td>
+                  <td className="p-3 text-right">{formatARS(valid.reduce((n, o) => n + o.total, 0))}</td>
                 </tr>
               );
             })}

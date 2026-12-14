@@ -1,4 +1,5 @@
 export type PriceType = "minorista" | "mayorista";
+export type DiscountKind = "porcentaje" | "monto";
 
 export interface CartLine {
   variantId: string;
@@ -28,4 +29,13 @@ export function priceCart<L extends CartLine>(lines: L[], wholesaleMinQty: numbe
     subtotal: priced.reduce((n, l) => n + l.lineTotal, 0),
     lines: priced,
   };
+}
+
+/** What the discount takes off; null when it is not valid for this subtotal. Mirrors place_local_sale (0006_discount.sql). */
+export function discountAmount(kind: DiscountKind, raw: string, subtotal: number): number | null {
+  if (raw.trim() === "") return 0;
+  const value = Number(raw.replace(",", "."));
+  if (!Number.isFinite(value) || value < 0) return null;
+  if (kind === "porcentaje") return value <= 100 ? Math.round((subtotal * value) / 100) : null;
+  return Number.isInteger(value) && value <= subtotal ? value : null;
 }

@@ -16,7 +16,7 @@ type Row = {
   status: OrderStatus;
   created_at: string;
   subtotal: number;
-  shipping_cost: number;
+  total: number;
   price_type: string;
   customers: { name: string; phone: string } | null;
 };
@@ -28,7 +28,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
   const origen = sp.origen === "web" || sp.origen === "local" ? sp.origen : "";
   let query = supabaseAdmin()
     .from("orders")
-    .select("id, number, origin, status, created_at, subtotal, shipping_cost, price_type, customers(name, phone)")
+    .select("id, number, origin, status, created_at, total, price_type, customers(name, phone)")
     .order("created_at", { ascending: false })
     .limit(300); // shortcut: latest 300 only; add pagination when history grows
   if (estado) query = query.eq("status", estado);
@@ -90,7 +90,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
                 <td className="p-3">
                   <StatusPill status={o.status} />
                 </td>
-                <td className="p-3 text-right">{formatARS(o.subtotal + o.shipping_cost)}</td>
+                <td className="p-3 text-right">{formatARS(o.total)}</td>
               </tr>
             ))}
           </tbody>

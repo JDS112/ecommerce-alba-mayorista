@@ -18,7 +18,9 @@ Tienda online mayorista/minorista con pedidos por WhatsApp, cuentas de cliente o
    2. `supabase/migrations/0002_functions.sql`
    3. `supabase/migrations/0003_security.sql`
    4. `supabase/migrations/0004_grants.sql`
-   5. (opcional, datos de prueba) `supabase/seed.sql`. Antes de cargar el catálogo real, borrá esos productos desde el panel o con `delete from products;`.
+   5. `supabase/migrations/0005_category_image.sql`
+   6. `supabase/migrations/0006_discount.sql`
+   7. (opcional, datos de prueba) `supabase/seed.sql`. Antes de cargar el catálogo real, borrá esos productos desde el panel o con `delete from products;`.
 
    Con la CLI también funciona: `npx supabase link --project-ref <ref>` y después `npx supabase db push`.
 3. En **Project Settings → API** copiá la URL del proyecto, la `anon key` y la `service_role key`.

@@ -21,6 +21,8 @@ type Order = {
   payment_method: string | null;
   shipping_cost: number;
   subtotal: number;
+  discount: number;
+  total: number;
   notes: string | null;
   customers: { id: string; name: string; phone: string; city: string | null; auth_user_id: string | null } | null;
   order_items: { id: string; product_name: string; color: string; size: string; quantity: number; unit_price: number }[];
@@ -70,13 +72,19 @@ export default async function PedidoPage({ params }: PageProps<"/admin/pedidos/[
             <span>Subtotal</span>
             <span>{formatARS(o.subtotal)}</span>
           </p>
+          {o.discount > 0 && (
+            <p className="flex justify-between">
+              <span>Descuento</span>
+              <span>−{formatARS(o.discount)}</span>
+            </p>
+          )}
           <p className="flex justify-between">
             <span>Envío</span>
             <span>{formatARS(o.shipping_cost)}</span>
           </p>
           <p className="flex justify-between text-base font-semibold">
             <span>Total</span>
-            <span>{formatARS(o.subtotal + o.shipping_cost)}</span>
+            <span>{formatARS(o.total)}</span>
           </p>
         </div>
       </section>

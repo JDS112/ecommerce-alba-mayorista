@@ -24,6 +24,8 @@ type OrderRow = {
   created_at: string;
   subtotal: number;
   shipping_cost: number;
+  discount: number;
+  total: number;
   price_type: string;
   order_items: ({ id: string; product_name: string; unit_price: number } & PastItem)[];
 };
@@ -69,7 +71,7 @@ function OrderCard({ o, whatsapp }: { o: OrderRow; whatsapp: string }) {
             <span className="ml-2 text-hoja underline group-open:hidden">Ver detalle</span>
             <span className="ml-2 hidden text-hoja underline group-open:inline">Ocultar</span>
           </span>
-          <span className="font-semibold tabular-nums">{formatARS(o.subtotal + o.shipping_cost)}</span>
+          <span className="font-semibold tabular-nums">{formatARS(o.total)}</span>
         </summary>
         <ul className="mt-3 divide-y divide-linea text-sm">
           {o.order_items.map((i) => (
@@ -80,6 +82,12 @@ function OrderCard({ o, whatsapp }: { o: OrderRow; whatsapp: string }) {
               <span className="tabular-nums">{formatARS(i.quantity * i.unit_price)}</span>
             </li>
           ))}
+          {o.discount > 0 && (
+            <li className="flex justify-between gap-4 py-2 text-tinta-2">
+              <span>Descuento</span>
+              <span className="tabular-nums">−{formatARS(o.discount)}</span>
+            </li>
+          )}
           {o.shipping_cost > 0 && (
             <li className="flex justify-between gap-4 py-2 text-tinta-2">
               <span>Envío</span>
@@ -110,7 +118,7 @@ export default async function CuentaPage() {
     supabase
       .from("orders")
       .select(
-        "id, number, status, created_at, subtotal, shipping_cost, price_type, order_items(id, product_name, color, size, quantity, unit_price, variants(id, stock, products(id, name, slug, images, price_retail, price_wholesale, active)))",
+        "id, number, status, created_at, subtotal, shipping_cost, discount, total, price_type, order_items(id, product_name, color, size, quantity, unit_price, variants(id, stock, products(id, name, slug, images, price_retail, price_wholesale, active)))",
       )
       .order("created_at", { ascending: false }),
     getSettings(),

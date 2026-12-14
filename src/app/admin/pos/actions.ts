@@ -12,28 +12,33 @@ const schema = z.object({
   paymentMethod: z.enum(["efectivo", "transferencia", "tarjeta", "otro"]),
   customerId: z.uuid().optional(),
   notes: z.string().trim().max(500).optional(),
+  discount: z
+    .object({ kind: z.enum(["porcentaje", "monto"]), value: z.number().min(0) })
+    .refine((d) => (d.kind === "porcentaje" ? d.value <= 100 : Number.isInteger(d.value)))
+    .optional(),
 });
 
 export type PosInput = z.input<typeof schema>;
 
-export async function posSaleAction(input: PosInput): Promise<{ ok: true; number: number } | { ok: false; error: string }> {
+export async function posSaleAction(input: PosInput): Promise<{ ok: true; number: number; total: number } | { ok: false; error: string }> {
   await requireAdmin();
   const parsed = schema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Revisá la venta: prendas, tipo de precio y medio de pago." };
+  if (!parsed.success) return { ok: false, error: "Revisá la venta: prendas, tipo de precio, medio de pago y descuento." };
   const d = parsed.data;
-  const { data, error } = await supabaseAdmin().rpc("place_order", {
-    p_origin: "local",
+  // Sale and discount in one transaction (supabase/migrations/0006_discount.sql).
+  const { data, error } = await supabaseAdmin().rpc("place_local_sale", {
     p_items: d.items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
     p_customer: d.customerId ? { id: d.customerId } : null,
-    p_delivery_method: null,
     p_notes: d.notes ?? null,
     p_price_type: d.priceType,
     p_payment_method: d.paymentMethod,
-    p_auth_user_id: null,
+    p_discount_kind: d.discount?.value ? d.discount.kind : "ninguno",
+    p_discount_value: d.discount?.value ?? 0,
   });
   if (error) return { ok: false, error: orderErrorMessage(error, {}).replace("una de las prendas", "una prenda del ticket") };
   revalidatePath("/admin");
   revalidatePath("/admin/pos");
   revalidatePath("/admin/pedidos");
-  return { ok: true, number: (data as { number: number }).number };
+  const r = data as { number: number; total: number };
+  return { ok: true, number: r.number, total: r.total };
 }

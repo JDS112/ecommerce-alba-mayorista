@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { priceCart, type CartLine } from "@/lib/pricing";
+import { discountAmount, priceCart, type CartLine } from "@/lib/pricing";
 import { normalizePhone, isValidPhone } from "@/lib/phone";
 import { formatARS } from "@/lib/format";
 import { buildOrderMessage, whatsappUrl } from "@/lib/whatsapp";
@@ -101,5 +101,19 @@ describe("orderErrorMessage", () => {
   it("falls back to generic", () => {
     expect(orderErrorMessage({ message: "boom" }, names)).toBe("No pudimos registrar el pedido. Probá de nuevo.");
     expect(orderErrorMessage({ message: "SIN_STOCK:unknown" }, names)).toBe("Sin stock suficiente: una de las prendas");
+  });
+});
+
+describe("discountAmount", () => {
+  it("percent rounds like the database and caps at 100", () => {
+    expect(discountAmount("porcentaje", "15", 20000)).toBe(3000);
+    expect(discountAmount("porcentaje", "12,5", 999)).toBe(125);
+    expect(discountAmount("porcentaje", "101", 1000)).toBeNull();
+  });
+  it("amount must be whole pesos within the subtotal; empty means none", () => {
+    expect(discountAmount("monto", "2500", 20000)).toBe(2500);
+    expect(discountAmount("monto", "20001", 20000)).toBeNull();
+    expect(discountAmount("monto", "10.5", 20000)).toBeNull();
+    expect(discountAmount("monto", "", 20000)).toBe(0);
   });
 });

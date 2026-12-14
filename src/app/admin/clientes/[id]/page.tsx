@@ -18,7 +18,7 @@ type Customer = {
   type: "minorista" | "mayorista";
   notes: string | null;
   auth_user_id: string | null;
-  orders: { id: string; number: number; origin: string; status: OrderStatus; created_at: string; subtotal: number; shipping_cost: number }[];
+  orders: { id: string; number: number; origin: string; status: OrderStatus; created_at: string; total: number }[];
 };
 
 export default async function ClientePage({ params }: PageProps<"/admin/clientes/[id]">) {
@@ -27,13 +27,13 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
   if (!z.uuid().safeParse(id).success) notFound();
   const { data } = await supabaseAdmin()
     .from("customers")
-    .select("*, orders(id, number, origin, status, created_at, subtotal, shipping_cost)")
+    .select("*, orders(id, number, origin, status, created_at, total)")
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
   const c = data as unknown as Customer;
   const orders = [...c.orders].sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const total = orders.filter((o) => o.status !== "cancelado").reduce((n, o) => n + o.subtotal + o.shipping_cost, 0);
+  const total = orders.filter((o) => o.status !== "cancelado").reduce((n, o) => n + o.total, 0);
   const box = "space-y-3 rounded-2xl bg-white p-5";
 
   return (
@@ -61,7 +61,7 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
               <span className="text-tinta-2">{formatDateTimeAR(o.created_at)}</span>
               <span>{o.origin === "web" ? "Web" : "Local"}</span>
               <span>{STATUS_LABEL[o.status]}</span>
-              <span>{formatARS(o.subtotal + o.shipping_cost)}</span>
+              <span>{formatARS(o.total)}</span>
             </li>
           ))}
         </ul>

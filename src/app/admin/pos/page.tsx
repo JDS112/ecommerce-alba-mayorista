@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import type { Metadata } from "next";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getSettings } from "@/lib/settings";
 import { Pos, type PosCustomer, type PosVariant } from "./Pos";
 
 export const metadata: Metadata = { title: "Punto de venta" };
@@ -9,9 +10,10 @@ export default async function PosPage() {
   await requireAdmin();
   const db = supabaseAdmin();
   // shortcut: loads every active variant and customer up front (1000-row cap each); switch to server search past that.
-  const [{ data: variants }, { data: customers }] = await Promise.all([
+  const [{ data: variants }, { data: customers }, settings] = await Promise.all([
     db.from("variants").select("id, color, size, sku, stock, products!inner(id, name, slug, images, price_retail, price_wholesale, active)").eq("products.active", true),
     db.from("customers").select("id, name, phone").order("name"),
+    getSettings(),
   ]);
   const list: PosVariant[] = ((variants ?? []) as unknown as {
     id: string;
@@ -36,7 +38,7 @@ export default async function PosPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-[28px] font-bold tracking-tight">Punto de venta</h1>
-      <Pos variants={list} customers={(customers ?? []) as PosCustomer[]} />
+      <Pos variants={list} customers={(customers ?? []) as PosCustomer[]} lowStock={settings.low_stock_threshold} />
     </div>
   );
 }

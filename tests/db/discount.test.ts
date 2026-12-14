@@ -1,0 +1,52 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import type { PGlite } from "@electric-sql/pglite";
+import { createDb, asService } from "./harness";
+
+let db: PGlite;
+let variant: string; // stock 20, retail 10000
+
+beforeEach(async () => {
+  db = await createDb();
+  const p = await db.query<{ id: string }>("insert into products (name, slug, price_retail, price_wholesale) values ('Vestido', 'vestido', 10000, 7000) returning id");
+  variant = (await db.query<{ id: string }>("insert into variants (product_id, color, size, stock) values ($1, 'Negro', 'M', 20) returning id", [p.rows[0].id])).rows[0].id;
+});
+
+function sale(kind: string, value: number, quantity = 2) {
+  return asService(db, (tx) =>
+    tx.query<{ r: { order_id: string; subtotal: number; discount: number; total: number } }>(
+      "select place_local_sale($1::jsonb, null, null, 'minorista', 'efectivo', $2, $3) as r",
+      [JSON.stringify([{ variant_id: variant, quantity }]), kind, value],
+    ),
+  ).then((res) => res.rows[0].r);
+}
+
+const order = async () => (await db.query<{ subtotal: number; discount: number; total: number }>("select subtotal, discount, total from orders")).rows[0];
+const stock = async () => (await db.query<{ stock: number }>("select stock from variants where id = $1", [variant])).rows[0].stock;
+
+describe("place_local_sale", () => {
+  it("applies a percentage discount and keeps the total in the order", async () => {
+    const r = await sale("porcentaje", 15);
+    expect(r).toMatchObject({ subtotal: 20000, discount: 3000, total: 17000 });
+    expect(await order()).toEqual({ subtotal: 20000, discount: 3000, total: 17000 });
+    expect(await stock()).toBe(18);
+  });
+
+  it("applies a fixed amount, and none at all", async () => {
+    expect((await sale("monto", 2500)).total).toBe(17500);
+    expect((await sale("ninguno", 0)).discount).toBe(0);
+  });
+
+  it("rejects a discount above the ticket without touching stock", async () => {
+    await expect(sale("monto", 20001)).rejects.toThrow("DESCUENTO_INVALIDO");
+    await expect(sale("porcentaje", 120)).rejects.toThrow("DESCUENTO_INVALIDO");
+    await expect(sale("raro", 1)).rejects.toThrow("DESCUENTO_INVALIDO");
+    expect(await stock()).toBe(20);
+    expect(await db.query("select 1 from orders")).toMatchObject({ rows: [] });
+  });
+
+  it("total follows a later shipping cost", async () => {
+    await sale("monto", 1000);
+    await db.query("update orders set shipping_cost = 500");
+    expect((await order()).total).toBe(19500);
+  });
+});
