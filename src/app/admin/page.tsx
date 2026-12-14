@@ -9,7 +9,7 @@ import { formatARS } from "@/lib/format";
 import type { OrderStatus } from "@/lib/orders";
 import { Empty, PageHeader, StatusPill, panelBox, primaryButton } from "@/components/admin/ui";
 import { PERIODS, buildStats, statsFrom, type Period, type StatOrder } from "@/lib/stats";
-import { resolveCell, shortHour, todayAR, weekdayOf, type ChangeRow, type TemplateRow } from "@/lib/shifts";
+import { cellTimes, hoursOf, opensOn, resolveCell, shortHour, todayAR, weekdayOf, type ChangeRow, type TemplateRow } from "@/lib/shifts";
 import { staffNames } from "@/lib/staff";
 import { HourHeat, PriceSplit, SalesChart, TopProducts } from "./Charts";
 
@@ -144,15 +144,19 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
   const [{ data: staffRows }, { data: shiftTemplate }, { data: shiftChanges }] = await Promise.all([
     db.from("admins").select("user_id, name, active"),
     db.from("shift_template").select("user_id, weekday"),
-    db.from("shift_changes").select("day, user_id, works, left_at, note").eq("day", dayAR),
+    db.from("shift_changes").select("day, user_id, works, arrived_at, left_at, note").eq("day", dayAR),
   ]);
   const staffName = await staffNames((staffRows ?? []) as { user_id: string; name: string }[]);
   const onShift = (staffRows ?? [])
     .filter((a) => a.active)
     .map((a) => ({ name: staffName.get(a.user_id as string)!, cell: resolveCell(a.user_id as string, dayAR, (shiftTemplate ?? []) as TemplateRow[], (shiftChanges ?? []) as ChangeRow[]) }))
     .filter((p) => p.cell.works)
-    .map((p) => (p.cell.leftAt ? `${p.name} (hasta ${shortHour(p.cell.leftAt)})` : p.name));
-  const shiftLabel = weekdayOf(dayAR) === 6 ? "Hoy cierra" : onShift.length ? `Atienden: ${onShift.join(", ")}` : (shiftTemplate ?? []).length ? "Hoy no hay nadie en el turno" : null;
+    .map((p) => {
+      if (!p.cell.arrivedAt && !p.cell.leftAt) return p.name;
+      const t = cellTimes(p.cell, hoursOf(weekdayOf(dayAR), settings));
+      return `${p.name} (${shortHour(t.from)} a ${shortHour(t.to)})`;
+    });
+  const shiftLabel = !opensOn(weekdayOf(dayAR), settings) ? "Hoy cierra" : onShift.length ? `Atienden: ${onShift.join(", ")}` : (shiftTemplate ?? []).length ? "Hoy no hay nadie en el turno" : null;
   const stats = buildStats(history, period, now);
   const dayOrders = (today.data ?? []) as unknown as DayOrder[];
   const sold = dayOrders.filter((o) => o.status !== "cancelado");

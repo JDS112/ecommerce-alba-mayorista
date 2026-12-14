@@ -11,15 +11,18 @@ export type Settings = {
   weekday_close: string;
   saturday_open: string;
   saturday_close: string;
+  sundays: boolean;
+  sunday_open: string;
+  sunday_close: string;
 };
 
-const HOURS = ["weekday_open", "weekday_close", "saturday_open", "saturday_close"] as const;
+const HOURS = ["weekday_open", "weekday_close", "saturday_open", "saturday_close", "sunday_open", "sunday_close"] as const;
 
 export async function getSettings(): Promise<Settings> {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("settings")
-    .select("wholesale_min_qty, whatsapp_number, store_name, low_stock_threshold, weekday_open, weekday_close, saturday_open, saturday_close")
+    .select("wholesale_min_qty, whatsapp_number, store_name, low_stock_threshold, weekday_open, weekday_close, saturday_open, saturday_close, sundays, sunday_open, sunday_close")
     .single();
   if (error) throw error;
   for (const k of HOURS) data[k] = String(data[k]).slice(0, 5);

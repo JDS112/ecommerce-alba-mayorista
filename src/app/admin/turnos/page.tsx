@@ -19,7 +19,7 @@ export default async function TurnosPage({ searchParams }: PageProps<"/admin/tur
   const [{ data: staff }, { data: template }, { data: changes }, settings] = await Promise.all([
     db.from("admins").select("user_id, name").eq("active", true).order("created_at"),
     db.from("shift_template").select("user_id, weekday"),
-    db.from("shift_changes").select("day, user_id, works, left_at, note").gte("day", monday).lte("day", addDays(monday, 5)),
+    db.from("shift_changes").select("day, user_id, works, arrived_at, left_at, note").gte("day", monday).lte("day", addDays(monday, 6)),
     getSettings(),
   ]);
   const names = await staffNames((staff ?? []) as { user_id: string; name: string }[]);
@@ -45,6 +45,7 @@ export default async function TurnosPage({ searchParams }: PageProps<"/admin/tur
         people={people}
         days={week.days}
         rows={week.rows}
+        sundays={settings.sundays}
         template={(template ?? []) as TemplateRow[]}
       />
     </div>

@@ -19,13 +19,16 @@ const schema = z.object({
   weekdayClose: time,
   saturdayOpen: time,
   saturdayClose: time,
+  sundays: z.literal("on").optional(),
+  sundayOpen: time,
+  sundayClose: time,
 });
 
 export async function updateSettingsAction(_: SettingsState, form: FormData): Promise<SettingsState> {
   await requireAdmin();
   const d = schema.safeParse(Object.fromEntries(form));
   if (!d.success) return { error: "Revisá los valores. El WhatsApp va con código de país y área, ej. 5491123456789." };
-  if (d.data.weekdayOpen >= d.data.weekdayClose || d.data.saturdayOpen >= d.data.saturdayClose)
+  if (d.data.weekdayOpen >= d.data.weekdayClose || d.data.saturdayOpen >= d.data.saturdayClose || d.data.sundayOpen >= d.data.sundayClose)
     return { error: "En el horario, la apertura tiene que ser antes del cierre." };
   const { error } = await supabaseAdmin()
     .from("settings")
@@ -38,6 +41,9 @@ export async function updateSettingsAction(_: SettingsState, form: FormData): Pr
       weekday_close: d.data.weekdayClose,
       saturday_open: d.data.saturdayOpen,
       saturday_close: d.data.saturdayClose,
+      sundays: d.data.sundays === "on",
+      sunday_open: d.data.sundayOpen,
+      sunday_close: d.data.sundayClose,
     })
     .eq("id", 1);
   if (error) return { error: "No se pudo guardar." };
