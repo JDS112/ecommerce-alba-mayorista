@@ -1,4 +1,5 @@
 import { requireStaff } from "@/lib/auth";
+import { staffNames } from "@/lib/staff";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,6 +25,7 @@ type Order = {
   discount: number;
   total: number;
   notes: string | null;
+  seller_id: string | null;
   seller: { name: string } | null;
   customers: { id: string; name: string; phone: string; city: string | null; auth_user_id: string | null } | null;
   order_items: { id: string; product_name: string; color: string; size: string; quantity: number; unit_price: number }[];
@@ -40,6 +42,7 @@ export default async function PedidoPage({ params }: PageProps<"/admin/pedidos/[
     .maybeSingle();
   if (!data) notFound();
   const o = data as unknown as Order;
+  const sellerName = o.seller_id ? (await staffNames([{ user_id: o.seller_id, name: o.seller?.name ?? "" }])).get(o.seller_id) : null;
   const cancelled = o.status === "cancelado";
   const box = "space-y-3 rounded-2xl bg-white p-5";
 
@@ -108,7 +111,7 @@ export default async function PedidoPage({ params }: PageProps<"/admin/pedidos/[
         <p className="text-sm">
           Entrega: {o.delivery_method === "envio" ? "Envío" : o.delivery_method === "retiro" ? "Retiro en el local" : "—"}
           {o.payment_method && ` · Pago: ${o.payment_method}`}
-          {o.seller && ` · Vendió: ${o.seller.name}`}
+          {sellerName && ` · Vendió: ${sellerName}`}
         </p>
         {o.notes && <p className="rounded-lg bg-niebla p-3 text-sm">Notas: {o.notes}</p>}
         {o.customers && (

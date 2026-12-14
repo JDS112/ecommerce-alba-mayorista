@@ -9,7 +9,8 @@ import { formatARS } from "@/lib/format";
 import type { OrderStatus } from "@/lib/orders";
 import { Empty, PageHeader, StatusPill, panelBox, primaryButton } from "@/components/admin/ui";
 import { PERIODS, buildStats, statsFrom, type Period, type StatOrder } from "@/lib/stats";
-import { resolveCell, todayAR, weekdayOf, type ChangeRow, type TemplateRow } from "@/lib/shifts";
+import { resolveCell, shortHour, todayAR, weekdayOf, type ChangeRow, type TemplateRow } from "@/lib/shifts";
+import { staffNames } from "@/lib/staff";
 import { HourHeat, PriceSplit, SalesChart, TopProducts } from "./Charts";
 
 type DayOrder = {
@@ -145,13 +146,13 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
     db.from("shift_template").select("user_id, weekday"),
     db.from("shift_changes").select("day, user_id, works, left_at, note").eq("day", dayAR),
   ]);
+  const staffName = await staffNames((staffRows ?? []) as { user_id: string; name: string }[]);
   const onShift = (staffRows ?? [])
     .filter((a) => a.active)
-    .map((a) => ({ name: (a.name as string) || "Sin nombre", cell: resolveCell(a.user_id as string, dayAR, (shiftTemplate ?? []) as TemplateRow[], (shiftChanges ?? []) as ChangeRow[]) }))
+    .map((a) => ({ name: staffName.get(a.user_id as string)!, cell: resolveCell(a.user_id as string, dayAR, (shiftTemplate ?? []) as TemplateRow[], (shiftChanges ?? []) as ChangeRow[]) }))
     .filter((p) => p.cell.works)
-    .map((p) => (p.cell.leftAt ? `${p.name} (hasta ${p.cell.leftAt})` : p.name));
+    .map((p) => (p.cell.leftAt ? `${p.name} (hasta ${shortHour(p.cell.leftAt)})` : p.name));
   const shiftLabel = weekdayOf(dayAR) === 6 ? "Hoy cierra" : onShift.length ? `Atienden: ${onShift.join(", ")}` : (shiftTemplate ?? []).length ? "Hoy no hay nadie en el turno" : null;
-  const staffName = new Map((staffRows ?? []).map((a) => [a.user_id as string, (a.name as string) || "Sin nombre"]));
   const stats = buildStats(history, period, now);
   const dayOrders = (today.data ?? []) as unknown as DayOrder[];
   const sold = dayOrders.filter((o) => o.status !== "cancelado");

@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import Link from "next/link";
 import { addDays, buildWeek, hoursLabel, isDay, mondayOf, todayAR, type ChangeRow, type TemplateRow } from "@/lib/shifts";
 import { getSettings } from "@/lib/settings";
+import { staffNames } from "@/lib/staff";
 import { PageHeader } from "@/components/admin/ui";
 import { ShiftBoard } from "./ShiftBoard";
 
@@ -21,7 +22,8 @@ export default async function TurnosPage({ searchParams }: PageProps<"/admin/tur
     db.from("shift_changes").select("day, user_id, works, left_at, note").gte("day", monday).lte("day", addDays(monday, 5)),
     getSettings(),
   ]);
-  const people = (staff ?? []).map((s) => ({ id: s.user_id as string, name: (s.name as string) || "Sin nombre" }));
+  const names = await staffNames((staff ?? []) as { user_id: string; name: string }[]);
+  const people = (staff ?? []).map((s) => ({ id: s.user_id as string, name: names.get(s.user_id as string)! }));
   const week = buildWeek(people, monday, (template ?? []) as TemplateRow[], (changes ?? []) as ChangeRow[], settings);
 
   return (

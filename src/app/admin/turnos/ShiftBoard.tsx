@@ -121,7 +121,10 @@ export function ShiftBoard({ monday, today, people, days, rows, template }: { mo
                               </span>
                             </>
                           ) : (
-                            <span className="text-xs text-tinta-2">{c.changed ? "Franco" : "—"}</span>
+                            <span className="flex items-center gap-1 text-xs text-tinta-2">
+                              {c.changed ? "Franco" : "—"}
+                              {c.note && <StickyNote size={12} aria-label="Tiene nota" className="ml-auto" />}
+                            </span>
                           )}
                         </button>
                       </td>
