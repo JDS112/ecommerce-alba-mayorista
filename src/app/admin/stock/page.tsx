@@ -7,6 +7,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSettings } from "@/lib/settings";
 import { sortSizes } from "@/lib/catalog";
 import { formatDateTimeAR } from "@/lib/dates";
+import { staffNames } from "@/lib/staff";
 import { PageHeader, panelBox } from "@/components/admin/ui";
 import { StockAdjust } from "./StockAdjust";
 import { StockFilters, type StockFilter } from "./StockFilters";
@@ -15,7 +16,7 @@ import { ZeroProduct } from "./ZeroProduct";
 export const metadata: Metadata = { title: "Stock" };
 
 type Row = { id: string; color: string; size: string; sku: string | null; stock: number; products: { id: string; name: string; active: boolean } };
-type Movement = { id: string; delta: number; reason: string; note: string | null; created_at: string; orders: { number: number } | null };
+type Movement = { id: string; delta: number; reason: string; note: string | null; created_at: string; user_id: string | null; orders: { number: number; seller_id: string | null } | null };
 
 const REASON: Record<string, string> = { pedido: "Pedido web", venta_local: "Venta local", cancelacion: "Cancelación", ajuste: "Ajuste" };
 
@@ -32,7 +33,7 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
   const [{ data }, history] = await Promise.all([
     db.from("variants").select("id, color, size, sku, stock, products!inner(id, name, active)"),
     selectedId
-      ? db.from("stock_movements").select("id, delta, reason, note, created_at, orders(number)").eq("variant_id", selectedId).order("created_at", { ascending: false }).limit(15)
+      ? db.from("stock_movements").select("id, delta, reason, note, created_at, user_id, orders(number, seller_id)").eq("variant_id", selectedId).order("created_at", { ascending: false }).limit(15)
       : Promise.resolve({ data: null }),
   ]);
   // shortcut: loads all variants (Supabase caps a query at 1000 rows) and filters in memory; move filtering to SQL past ~1000 variants.
@@ -52,6 +53,12 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
   for (const v of all) groups.set(v.products.id, [...(groups.get(v.products.id) ?? []), v]);
   const products = [...groups.values()].filter((vs) => vs.some(hit)).sort((a, b) => a[0].products.name.localeCompare(b[0].products.name));
 
+  const moves = (history.data ?? []) as unknown as Movement[];
+  // Manual adjustments carry their own user; sales and cancellations show the order's seller (web orders have none).
+  const byOf = (m: Movement) => m.user_id ?? m.orders?.seller_id ?? null;
+  const people = await staffNames(
+    (await db.from("admins").select("user_id, name").in("user_id", [...new Set(moves.map(byOf).filter((x): x is string => !!x))])).data ?? [],
+  );
   const selected = selectedId ? all.find((v) => v.id === selectedId) : undefined;
   const units = all.reduce((n, v) => n + v.stock, 0);
   const href = (v?: string) => {
@@ -168,9 +175,9 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
                 <h3 id="movimientos" className="mb-2 text-sm font-semibold">
                   Últimos movimientos
                 </h3>
-                {(history.data as unknown as Movement[] | null)?.length ? (
+                {moves.length ? (
                   <ul className="divide-y divide-linea text-sm">
-                    {(history.data as unknown as Movement[]).map((m) => (
+                    {moves.map((m) => (
                       <li key={m.id} className="flex items-baseline gap-3 py-2">
                         <span className={`w-10 shrink-0 text-right font-semibold tabular-nums ${m.delta > 0 ? "text-ok" : "text-error"}`}>{m.delta > 0 ? `+${m.delta}` : m.delta}</span>
                         <span className="min-w-0 flex-1">
@@ -178,7 +185,10 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
                             {m.reason === "ajuste" && m.note ? m.note : REASON[m.reason]}
                             {m.orders && ` #${m.orders.number}`}
                           </span>
-                          <span className="block text-xs text-tinta-2">{formatDateTimeAR(m.created_at)}</span>
+                          <span className="block text-xs text-tinta-2">
+                            {formatDateTimeAR(m.created_at)}
+                            {people.get(byOf(m) ?? "") && ` · ${people.get(byOf(m)!)}`}
+                          </span>
                         </span>
                       </li>
                     ))}

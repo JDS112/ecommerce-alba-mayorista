@@ -242,17 +242,30 @@ describe("cancel_order", () => {
 });
 
 describe("adjust_stock", () => {
-  it("adds and records an adjustment", async () => {
+  const staffId = "00000000-0000-0000-0000-0000000000a1";
+  beforeEach(async () => {
+    await db.query("insert into auth.users (id) values ($1) on conflict do nothing", [staffId]);
+    await db.query("insert into admins (user_id, name, role) values ($1, 'Lucía', 'vendedor') on conflict do nothing", [staffId]);
+  });
+
+  it("adds and records an adjustment with who made it", async () => {
     const { rows } = await asService(db, (tx) =>
-      tx.query<{ s: number }>("select adjust_stock($1, $2, $3) as s", [v1, 10, "Ingreso mercadería"]),
+      tx.query<{ s: number }>("select adjust_stock($1, $2, $3, $4) as s", [v1, 10, "Ingreso mercadería", staffId]),
     );
     expect(rows[0].s).toBe(30);
-    const mv = await db.query("select delta, reason, note from stock_movements");
-    expect(mv.rows).toEqual([{ delta: 10, reason: "ajuste", note: "Ingreso mercadería" }]);
+    const mv = await db.query("select delta, reason, note, user_id from stock_movements");
+    expect(mv.rows).toEqual([{ delta: 10, reason: "ajuste", note: "Ingreso mercadería", user_id: staffId }]);
+  });
+
+  it("adjust_stock rejects an unknown or inactive user", async () => {
+    await expect(asService(db, (tx) => tx.query("select adjust_stock($1, $2, $3, $4)", [v1, 1, "x", "00000000-0000-0000-0000-0000000000ff"]))).rejects.toThrow("USUARIO_INVALIDO");
+    await db.query("update admins set active = false where user_id = $1", [staffId]);
+    await expect(asService(db, (tx) => tx.query("select adjust_stock($1, $2, $3, $4)", [v1, 1, "x", staffId]))).rejects.toThrow("USUARIO_INVALIDO");
+    expect(await stock(v1)).toBe(20);
   });
 
   it("adjust_stock rejects negative result", async () => {
-    await expect(asService(db, (tx) => tx.query("select adjust_stock($1, $2, $3)", [v1, -21, "x"]))).rejects.toThrow("STOCK_NEGATIVO");
+    await expect(asService(db, (tx) => tx.query("select adjust_stock($1, $2, $3, $4)", [v1, -21, "x", staffId]))).rejects.toThrow("STOCK_NEGATIVO");
     expect(await stock(v1)).toBe(20);
   });
 });

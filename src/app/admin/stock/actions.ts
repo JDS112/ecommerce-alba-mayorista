@@ -17,7 +17,7 @@ const schema = z.object({
 });
 
 export async function adjustStockAction(_: StockState, form: FormData): Promise<StockState> {
-  await requireStaff();
+  const { user } = await requireStaff();
   const d = schema.safeParse(Object.fromEntries(form));
   if (!d.success) return { error: "Revisá la cantidad y el motivo." };
   const { variantId, mode, qty, reason, note } = d.data;
@@ -31,7 +31,7 @@ export async function adjustStockAction(_: StockState, form: FormData): Promise<
   const delta = stockDelta(mode, qty, v.stock);
   if (delta === 0) return { message: `El stock ya era ${v.stock}; no se registró nada.` };
 
-  const { data, error } = await db.rpc("adjust_stock", { p_variant_id: variantId, p_delta: delta, p_note: note ? `${reason} — ${note}` : reason });
+  const { data, error } = await db.rpc("adjust_stock", { p_variant_id: variantId, p_delta: delta, p_note: note ? `${reason} — ${note}` : reason, p_user_id: user.id });
   if (error) return { error: error.message.startsWith("STOCK_NEGATIVO") ? `No alcanza: hay ${v.stock} y la salida es de ${qty}.` : "No se pudo guardar. Probá de nuevo." };
   revalidatePath("/admin/stock");
   revalidatePath("/", "layout");
@@ -46,7 +46,7 @@ const zeroSchema = z.object({
 
 /** Leaves every variant of one product at 0, one logged movement per variant, all with the same reason. */
 export async function zeroProductStockAction(_: StockState, form: FormData): Promise<StockState> {
-  await requireStaff();
+  const { user } = await requireStaff();
   const d = zeroSchema.safeParse(Object.fromEntries(form));
   if (!d.success) return { error: "Elegí un motivo." };
   const { productId, reason, note } = d.data;
@@ -59,7 +59,7 @@ export async function zeroProductStockAction(_: StockState, form: FormData): Pro
 
   // shortcut: one adjust_stock call per variant, not one transaction; if a call fails the others stay applied and the message says how many. Move into one SQL function if partial results ever matter.
   const text = note ? `${reason} — ${note}` : reason;
-  const results = await Promise.all(variants.map((v) => db.rpc("adjust_stock", { p_variant_id: v.id, p_delta: -v.stock, p_note: text })));
+  const results = await Promise.all(variants.map((v) => db.rpc("adjust_stock", { p_variant_id: v.id, p_delta: -v.stock, p_note: text, p_user_id: user.id })));
   const failed = results.filter((r) => r.error).length;
   const units = variants.reduce((n, v, i) => n + (results[i].error ? 0 : v.stock), 0);
   revalidatePath("/admin/stock");

@@ -113,3 +113,18 @@ export async function resendInviteAction(userId: string): Promise<StaffState> {
   if (error) return { error: "No se pudo reenviar. Revisá el envío de mails en Supabase." };
   return { message: `Invitación reenviada a ${data.user.email}.` };
 }
+
+const nameSchema = z.string().trim().min(1).max(60);
+
+/** Renames anyone on the team, yourself included (unlike role and access, a name can't lock anyone out). */
+export async function setStaffNameAction(userId: string, name: string): Promise<StaffState> {
+  await requireAdmin();
+  const n = nameSchema.safeParse(name);
+  if (!idSchema.safeParse(userId).success) return { error: "Pedido inválido." };
+  if (!n.success) return { error: "El nombre no puede quedar vacío (máximo 60 letras)." };
+  const { error } = await supabaseAdmin().from("admins").update({ name: n.data }).eq("user_id", userId);
+  if (error) return { error: "No se pudo guardar el nombre. Probá de nuevo." };
+  // The name also shows in the side menu, Turnos, Resumen and orders.
+  revalidatePath("/admin", "layout");
+  return { message: "Nombre guardado." };
+}

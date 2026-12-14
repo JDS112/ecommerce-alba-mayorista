@@ -1,10 +1,10 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Check, Copy, MessageCircle } from "lucide-react";
+import { Check, Copy, MessageCircle, Pencil } from "lucide-react";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { Feedback, Field, panelBox } from "@/components/admin/ui";
-import { inviteLinkAction, inviteStaffAction, resendInviteAction, setStaffActiveAction, setStaffRoleAction, type StaffState } from "./actions";
+import { inviteLinkAction, inviteStaffAction, resendInviteAction, setStaffActiveAction, setStaffNameAction, setStaffRoleAction, type StaffState } from "./actions";
 
 export type StaffRow = { id: string; name: string; email: string; role: "duena" | "vendedor"; active: boolean; pending: boolean; me: boolean };
 
@@ -41,7 +41,13 @@ function LinkBox({ link, name }: { link: string; name?: string }) {
 export function StaffList({ rows }: { rows: StaffRow[] }) {
   const [state, setState] = useState<StaffState>();
   const [pending, start] = useTransition();
-  const run = (fn: () => Promise<StaffState>) => start(async () => setState(await fn()));
+  const [editing, setEditing] = useState<string | null>(null);
+  const run = (fn: () => Promise<StaffState>, after?: () => void) =>
+    start(async () => {
+      const r = await fn();
+      setState(r);
+      if (!r?.error) after?.();
+    });
 
   return (
     <section className={`${panelBox} !p-0`} aria-labelledby="equipo">
@@ -58,9 +64,40 @@ export function StaffList({ rows }: { rows: StaffRow[] }) {
         {rows.map((r) => (
           <li key={r.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 md:px-6 ${r.active ? "" : "bg-niebla/60"}`}>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">
-                {r.name} {r.me && <span className="text-sm font-normal text-tinta-2">(vos)</span>}
-              </p>
+              {editing === r.id ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const name = String(new FormData(e.currentTarget).get("name") ?? "");
+                    run(() => setStaffNameAction(r.id, name), () => setEditing(null));
+                  }}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <input
+                    name="name"
+                    defaultValue={r.name}
+                    required
+                    maxLength={60}
+                    autoFocus
+                    aria-label={`Nombre de ${r.name}`}
+                    onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
+                    className="h-9 w-56 max-w-full rounded-md border border-borde px-2 text-sm"
+                  />
+                  <button disabled={pending} className="h-9 rounded-md bg-noche px-3 text-sm font-semibold text-white hover:bg-noche-2 disabled:bg-dia disabled:text-apagado">
+                    {pending ? "Guardando…" : "Guardar"}
+                  </button>
+                  <button type="button" onClick={() => setEditing(null)} className="text-sm text-tinta-2 hover:text-tinta">
+                    Cancelar
+                  </button>
+                </form>
+              ) : (
+                <p className="flex items-center gap-1.5 font-medium">
+                  <span className="truncate">{r.name}</span> {r.me && <span className="text-sm font-normal text-tinta-2">(vos)</span>}
+                  <button type="button" onClick={() => setEditing(r.id)} aria-label={`Editar el nombre de ${r.name}`} title="Editar nombre" className="rounded p-1 text-tinta-2 hover:bg-niebla hover:text-tinta">
+                    <Pencil size={14} aria-hidden />
+                  </button>
+                </p>
+              )}
               <p className="truncate text-sm text-tinta-2">
                 {r.email}
                 {!r.active ? " · De baja" : r.pending ? " · Invitación sin aceptar" : ""}

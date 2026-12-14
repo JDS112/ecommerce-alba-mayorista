@@ -44,7 +44,7 @@ export type ProductInput = z.input<typeof productSchema>;
 
 /** Saves the whole product page at once: data, photo order, new color × size variants and their initial stock. */
 export async function saveProductAction(input: ProductInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  await requireAdmin();
+  const user = await requireAdmin();
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Revisá los datos: nombre y los dos precios (enteros, mayores a 0) son obligatorios." };
   const d = parsed.data;
@@ -99,7 +99,7 @@ export async function saveProductAction(input: ProductInput): Promise<{ ok: true
     // Initial stock goes through adjust_stock so it shows in the movement history.
     for (const v of created ?? []) {
       const qty = plan.find((p) => p.color === v.color && p.size === v.size)?.initial ?? 0;
-      if (qty > 0) await db.rpc("adjust_stock", { p_variant_id: v.id, p_delta: qty, p_note: "Stock inicial" });
+      if (qty > 0) await db.rpc("adjust_stock", { p_variant_id: v.id, p_delta: qty, p_note: "Stock inicial", p_user_id: user.id });
     }
   }
   refresh(d.id);

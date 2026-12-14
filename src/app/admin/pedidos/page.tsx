@@ -3,6 +3,7 @@ import { StatusPill } from "@/components/admin/ui";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { staffNames } from "@/lib/staff";
 import { STATUS_LABEL, type OrderStatus } from "@/lib/orders";
 import { formatARS } from "@/lib/format";
 import { formatDateTimeAR } from "@/lib/dates";
@@ -19,6 +20,7 @@ type Row = {
   total: number;
   price_type: string;
   customers: { name: string; phone: string } | null;
+  seller_id: string | null;
 };
 
 export default async function PedidosPage({ searchParams }: PageProps<"/admin/pedidos">) {
@@ -28,13 +30,15 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
   const origen = sp.origen === "web" || sp.origen === "local" ? sp.origen : "";
   let query = supabaseAdmin()
     .from("orders")
-    .select("id, number, origin, status, created_at, total, price_type, customers(name, phone)")
+    .select("id, number, origin, status, created_at, total, price_type, seller_id, customers(name, phone)")
     .order("created_at", { ascending: false })
     .limit(300); // shortcut: latest 300 only; add pagination when history grows
   if (estado) query = query.eq("status", estado);
   if (origen) query = query.eq("origin", origen);
   const { data } = await query;
   const orders = (data ?? []) as unknown as Row[];
+  const { data: staff } = await supabaseAdmin().from("admins").select("user_id, name");
+  const sellers = await staffNames(staff ?? []);
 
   const chip = (active: boolean) =>
     `rounded-full border px-3 py-1 text-sm ${active ? "border-noche bg-noche text-white" : "border-linea bg-white hover:bg-niebla"}`;
@@ -72,6 +76,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
               <th className="p-3">Fecha</th>
               <th className="p-3">Cliente</th>
               <th className="p-3">Origen</th>
+              <th className="p-3">Vendió</th>
               <th className="p-3">Estado</th>
               <th className="p-3 text-right">Total</th>
             </tr>
@@ -87,6 +92,7 @@ export default async function PedidosPage({ searchParams }: PageProps<"/admin/pe
                 <td className="p-3 whitespace-nowrap">{formatDateTimeAR(o.created_at)}</td>
                 <td className="p-3">{o.customers?.name ?? "—"}</td>
                 <td className="p-3">{o.origin === "web" ? "Web" : "Local"}</td>
+                <td className="p-3">{(o.seller_id && sellers.get(o.seller_id)) ?? "—"}</td>
                 <td className="p-3">
                   <StatusPill status={o.status} />
                 </td>
