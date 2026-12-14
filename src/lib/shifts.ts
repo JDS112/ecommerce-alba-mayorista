@@ -2,8 +2,15 @@
 
 export const WEEKDAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"] as const;
 
-/** Opening hours. shortcut: fixed here as the owner gave them; move to settings if they ever change often. */
-export const hoursOf = (weekday: number) => (weekday === 5 ? { from: "08:00", to: "15:00" } : { from: "08:00", to: "17:00" });
+/** Opening hours from Configuración ("HH:MM"); Sundays are closed. */
+export type OpeningHours = { weekday_open: string; weekday_close: string; saturday_open: string; saturday_close: string };
+export const hoursOf = (weekday: number, h: OpeningHours) =>
+  weekday === 5 ? { from: h.saturday_open, to: h.saturday_close } : { from: h.weekday_open, to: h.weekday_close };
+/** "8" for 08:00, "13:30" for 13:30. */
+export const shortHour = (t: string) => t.replace(/^0(?=\d)/, "").replace(/:00$/, "");
+/** "Lunes a viernes de 8 a 17, sábados de 8 a 15" */
+export const hoursLabel = (h: OpeningHours) =>
+  `Lunes a viernes de ${shortHour(h.weekday_open)} a ${shortHour(h.weekday_close)}, sábados de ${shortHour(h.saturday_open)} a ${shortHour(h.saturday_close)}`;
 
 export type TemplateRow = { user_id: string; weekday: number };
 export type ChangeRow = { day: string; user_id: string; works: boolean; left_at: string | null; note: string | null };
@@ -27,7 +34,7 @@ export function resolveCell(userId: string, day: string, template: TemplateRow[]
 }
 
 /** Monday to Saturday of the week that starts on `monday`, one row per person. */
-export function buildWeek(staff: { id: string }[], monday: string, template: TemplateRow[], changes: ChangeRow[]) {
-  const days = WEEKDAYS.map((label, i) => ({ day: addDays(monday, i), label, hours: hoursOf(i) }));
+export function buildWeek(staff: { id: string }[], monday: string, template: TemplateRow[], changes: ChangeRow[], hours: OpeningHours) {
+  const days = WEEKDAYS.map((label, i) => ({ day: addDays(monday, i), label, hours: hoursOf(i, hours) }));
   return { days, rows: staff.map((s) => ({ id: s.id, cells: days.map((d) => resolveCell(s.id, d.day, template, changes)) })) };
 }

@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { buildWeek, isDay, mondayOf, todayAR, weekdayOf } from "@/lib/shifts";
+import { buildWeek, hoursLabel, isDay, mondayOf, shortHour, todayAR, weekdayOf } from "@/lib/shifts";
+
+const HOURS = { weekday_open: "08:00", weekday_close: "17:00", saturday_open: "08:00", saturday_close: "15:00" };
 
 describe("shifts", () => {
   it("finds the Monday and weekday of a date", () => {
@@ -8,6 +10,13 @@ describe("shifts", () => {
     expect(mondayOf("2026-12-20")).toBe("2026-12-14"); // domingo
     expect(weekdayOf("2026-12-19")).toBe(5);
     expect(todayAR(new Date("2026-12-15T02:00:00Z"))).toBe("2026-12-14");
+  });
+
+  it("formats opening hours", () => {
+    expect(shortHour("08:00")).toBe("8");
+    expect(shortHour("13:30")).toBe("13:30");
+    expect(shortHour("10:00")).toBe("10");
+    expect(hoursLabel({ ...HOURS, saturday_close: "13:30" })).toBe("Lunes a viernes de 8 a 17, sábados de 8 a 13:30");
   });
 
   it("validates day strings", () => {
@@ -29,6 +38,7 @@ describe("shifts", () => {
         { day: "2026-12-15", user_id: "lucia", works: false, left_at: null, note: null },
         { day: "2026-12-19", user_id: "lucia", works: true, left_at: null, note: "cubre a Carla" },
       ],
+      HOURS,
     );
     expect(week.days.map((d) => d.hours.to)).toEqual(["17:00", "17:00", "17:00", "17:00", "17:00", "15:00"]);
     const [mon, tue, wed, , , sat] = week.rows[0].cells;

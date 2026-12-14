@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { hoursOf, isDay, weekdayOf } from "@/lib/shifts";
+import { getSettings } from "@/lib/settings";
 
 export type ShiftResult = { ok: true } | { ok: false; error: string };
 
@@ -44,7 +45,7 @@ export async function saveChangeAction(input: z.input<typeof changeSchema>): Pro
   const wd = weekdayOf(d.data.day);
   if (wd === 6) return { ok: false, error: "Los domingos no se abre." };
   const leftAt = d.data.works ? d.data.leftAt : null;
-  const { from, to } = hoursOf(wd);
+  const { from, to } = hoursOf(wd, await getSettings());
   if (leftAt && (leftAt <= from || leftAt >= to)) return { ok: false, error: `La hora de salida tiene que estar entre las ${from} y las ${to}.` };
   const { error } = await supabaseAdmin()
     .from("shift_changes")

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, LogOut, StickyNote } from "lucide-react";
-import { addDays, mondayOf, WEEKDAYS, type Cell, type TemplateRow } from "@/lib/shifts";
+import { addDays, mondayOf, shortHour, WEEKDAYS, type Cell, type TemplateRow } from "@/lib/shifts";
 import { inputClass, panelBox } from "@/components/admin/ui";
 import { clearChangeAction, saveChangeAction, setTemplateAction, type ShiftResult } from "./actions";
 
@@ -13,7 +13,7 @@ type Person = { id: string; name: string };
 type Row = { id: string; cells: Cell[] };
 
 const short = (day: string, opts: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString("es-AR", { timeZone: "UTC", ...opts });
-const hour = (t: string) => t.replace(/^0/, "").replace(":00", "");
+const hour = shortHour;
 
 export function ShiftBoard({ monday, today, people, days, rows, template }: { monday: string; today: string; people: Person[]; days: Day[]; rows: Row[]; template: TemplateRow[] }) {
   const router = useRouter();
