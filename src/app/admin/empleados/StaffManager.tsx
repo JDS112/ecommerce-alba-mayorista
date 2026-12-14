@@ -1,8 +1,10 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { Check, Copy, MessageCircle } from "lucide-react";
+import { whatsappUrl } from "@/lib/whatsapp";
 import { Feedback, Field, panelBox } from "@/components/admin/ui";
-import { inviteStaffAction, resendInviteAction, setStaffActiveAction, setStaffRoleAction, type StaffState } from "./actions";
+import { inviteLinkAction, inviteStaffAction, resendInviteAction, setStaffActiveAction, setStaffRoleAction, type StaffState } from "./actions";
 
 export type StaffRow = { id: string; name: string; email: string; role: "duena" | "vendedor"; active: boolean; pending: boolean; me: boolean };
 
@@ -10,6 +12,31 @@ const ROLES = [
   { value: "vendedor", label: "Vendedor", help: "Punto de venta, Pedidos, Stock y Clientes. Ve solo sus ventas del día." },
   { value: "duena", label: "Dueña", help: "Todo el panel, incluidos Productos, Configuración y Empleados." },
 ] as const;
+
+/** The invitation link, ready to copy or to open WhatsApp with a message (they pick the contact there). */
+function LinkBox({ link, name }: { link: string; name?: string }) {
+  const [copied, setCopied] = useState(false);
+  const text = `Hola${name ? ` ${name.split(" ")[0]}` : ""}! Te sumé al panel de Alba. Entrá a este link para crear tu contraseña: ${link}`;
+  const copy = async () => {
+    await navigator.clipboard.writeText(link);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <div className="space-y-2 rounded-md border border-linea bg-niebla p-3 text-sm">
+      <input readOnly value={link} aria-label="Link de invitación" onFocus={(e) => e.target.select()} className="w-full rounded-md border border-linea bg-white px-2 py-1.5 text-xs" />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-md border border-borde bg-white px-3 py-1.5 font-medium hover:border-tinta-2">
+          {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied ? "Copiado" : "Copiar link"}
+        </button>
+        <a href={whatsappUrl("", text)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-md bg-ok px-3 py-1.5 font-semibold text-white hover:opacity-90">
+          <MessageCircle size={14} aria-hidden /> Abrir WhatsApp
+        </a>
+      </div>
+      <p className="text-xs text-tinta-2">Sirve una sola vez y vence en una hora. Si se vence, generá otro desde la lista.</p>
+    </div>
+  );
+}
 
 export function StaffList({ rows }: { rows: StaffRow[] }) {
   const [state, setState] = useState<StaffState>();
@@ -22,8 +49,9 @@ export function StaffList({ rows }: { rows: StaffRow[] }) {
         Equipo <span className="font-normal text-tinta-2">· {rows.filter((r) => r.active).length} con acceso</span>
       </h2>
       {state && (
-        <div className="px-5 pt-3 md:px-6">
+        <div className="space-y-2 px-5 pt-3 md:px-6">
           <Feedback state={state} />
+          {state.link && <LinkBox link={state.link} name={state.name} />}
         </div>
       )}
       <ul className="mt-2 divide-y divide-linea">
@@ -56,9 +84,14 @@ export function StaffList({ rows }: { rows: StaffRow[] }) {
                   ))}
                 </select>
                 {r.active && r.pending && (
-                  <button type="button" disabled={pending} onClick={() => run(() => resendInviteAction(r.id))} className="font-medium text-hoja hover:underline disabled:opacity-50">
-                    Reenviar invitación
-                  </button>
+                  <>
+                    <button type="button" disabled={pending} onClick={() => run(() => inviteLinkAction(r.id))} className="font-medium text-hoja hover:underline disabled:opacity-50">
+                      Link para WhatsApp
+                    </button>
+                    <button type="button" disabled={pending} onClick={() => run(() => resendInviteAction(r.id))} className="font-medium text-hoja hover:underline disabled:opacity-50">
+                      Reenviar mail
+                    </button>
+                  </>
                 )}
                 <button
                   type="button"
@@ -105,10 +138,21 @@ export function InviteForm() {
         </div>
       </fieldset>
       <Feedback state={state} />
-      <button disabled={pending} className="flex h-11 w-full items-center justify-center rounded-md bg-noche text-sm font-semibold text-white transition-colors hover:bg-noche-2 disabled:bg-dia disabled:text-apagado">
-        {pending ? "Mandando…" : "Mandar invitación"}
-      </button>
-      <p className="text-xs text-tinta-2">Le llega un mail para crear su contraseña. Si ya tiene cuenta en la tienda, entra con la suya.</p>
+      {state?.link && <LinkBox link={state.link} name={state.name} />}
+      <div className="space-y-2">
+        <button name="via" value="email" disabled={pending} className="flex h-11 w-full items-center justify-center rounded-md bg-noche text-sm font-semibold text-white transition-colors hover:bg-noche-2 disabled:bg-dia disabled:text-apagado">
+          {pending ? "Creando…" : "Mandar invitación por mail"}
+        </button>
+        <button
+          name="via"
+          value="link"
+          disabled={pending}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-borde text-sm font-semibold transition-colors hover:border-tinta-2 disabled:opacity-50"
+        >
+          <MessageCircle size={16} aria-hidden /> Crear link para WhatsApp
+        </button>
+      </div>
+      <p className="text-xs text-tinta-2">Con el link crea su contraseña. Si ya tiene cuenta en la tienda, entra con la suya.</p>
     </form>
   );
 }
