@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { createDb, asService, asUser } from "./harness";
+import { createDb, asService, asUser, seedBranchStock } from "./harness";
 
 let db: PGlite;
 let productId: string;
@@ -149,11 +149,20 @@ describe("place_order", () => {
     await expect(placeOrder({ items: [{ variant_id: v1, quantity: 1 }], customer: null })).rejects.toThrow("CLIENTE_REQUERIDO");
   });
 
-  it("guest with same phone reuses customer", async () => {
+  it("guest with same phone reuses customer without overwriting it", async () => {
     await placeOrder({ items: [{ variant_id: v1, quantity: 1 }], customer: { ...GUEST, phone: "11 2345-6789" } });
-    await placeOrder({ items: [{ variant_id: v1, quantity: 1 }], customer: { ...GUEST, name: "Ana María", phone: "1123456789" } });
-    const { rows } = await db.query<{ name: string; phone: string }>("select name, phone from customers");
-    expect(rows).toEqual([{ name: "Ana María", phone: "1123456789" }]);
+    const r = await placeOrder({ items: [{ variant_id: v1, quantity: 1 }], customer: { name: "Otra Persona", phone: "1123456789", city: "Rosario" } });
+    const { rows } = await db.query<{ name: string; phone: string; city: string }>("select name, phone, city from customers");
+    expect(rows).toEqual([{ name: "Ana", phone: "1123456789", city: "CABA" }]);
+    const o = await db.query("select contact_name, contact_phone, contact_city from orders where id = $1", [r.order_id]);
+    expect(o.rows).toEqual([{ contact_name: "Otra Persona", contact_phone: "1123456789", contact_city: "Rosario" }]);
+  });
+
+  it("local sale with a customer id stores no contact snapshot", async () => {
+    const c = await db.query<{ id: string }>("insert into customers (name, phone) values ('Luis', '1155554444') returning id");
+    const r = await placeOrder({ origin: "local", items: [{ variant_id: v1, quantity: 1 }], customer: { id: c.rows[0].id }, priceType: "minorista", payment: "efectivo" });
+    const o = await db.query("select contact_name, contact_phone, contact_city from orders where id = $1", [r.order_id]);
+    expect(o.rows).toEqual([{ contact_name: null, contact_phone: null, contact_city: null }]);
   });
 
   it("registered user order links to auth user", async () => {
@@ -198,7 +207,7 @@ describe("place_order", () => {
       items: [{ variant_id: v1, quantity: 1 }],
       customer: { id: c.rows[0].id },
       priceType: "minorista",
-      payment: "tarjeta",
+      payment: "transferencia",
     });
     const { rows } = await db.query<{ customer_id: string }>("select customer_id from orders where id = $1", [r.order_id]);
     expect(rows[0].customer_id).toBe(c.rows[0].id);
@@ -243,14 +252,16 @@ describe("cancel_order", () => {
 
 describe("adjust_stock", () => {
   const staffId = "00000000-0000-0000-0000-0000000000a1";
+  let branch: string;
   beforeEach(async () => {
+    branch = await seedBranchStock(db);
     await db.query("insert into auth.users (id) values ($1) on conflict do nothing", [staffId]);
     await db.query("insert into admins (user_id, name, role) values ($1, 'Lucía', 'vendedor') on conflict do nothing", [staffId]);
   });
 
   it("adds and records an adjustment with who made it", async () => {
     const { rows } = await asService(db, (tx) =>
-      tx.query<{ s: number }>("select adjust_stock($1, $2, $3, $4) as s", [v1, 10, "Ingreso mercadería", staffId]),
+      tx.query<{ s: number }>("select adjust_stock($1, $2, $3, $4, $5) as s", [v1, 10, "Ingreso mercadería", staffId, branch]),
     );
     expect(rows[0].s).toBe(30);
     const mv = await db.query("select delta, reason, note, user_id from stock_movements");
@@ -258,14 +269,14 @@ describe("adjust_stock", () => {
   });
 
   it("adjust_stock rejects an unknown or inactive user", async () => {
-    await expect(asService(db, (tx) => tx.query("select adjust_stock($1, $2, $3, $4)", [v1, 1, "x", "00000000-0000-0000-0000-0000000000ff"]))).rejects.toThrow("USUARIO_INVALIDO");
+    await expect(asService(db, (tx) => tx.query("select adjust_stock($1, $2, $3, $4, $5)", [v1, 1, "x", "00000000-0000-0000-0000-0000000000ff", branch]))).rejects.toThrow("USUARIO_INVALIDO");
     await db.query("update admins set active = false where user_id = $1", [staffId]);
-    await expect(asService(db, (tx) => tx.query("select adjust_stock($1, $2, $3, $4)", [v1, 1, "x", staffId]))).rejects.toThrow("USUARIO_INVALIDO");
+    await expect(asService(db, (tx) => tx.query("select adjust_stock($1, $2, $3, $4, $5)", [v1, 1, "x", staffId, branch]))).rejects.toThrow("USUARIO_INVALIDO");
     expect(await stock(v1)).toBe(20);
   });
 
   it("adjust_stock rejects negative result", async () => {
-    await expect(asService(db, (tx) => tx.query("select adjust_stock($1, $2, $3, $4)", [v1, -21, "x", staffId]))).rejects.toThrow("STOCK_NEGATIVO");
+    await expect(asService(db, (tx) => tx.query("select adjust_stock($1, $2, $3, $4, $5)", [v1, -21, "x", staffId, branch]))).rejects.toThrow("STOCK_NEGATIVO");
     expect(await stock(v1)).toBe(20);
   });
 });

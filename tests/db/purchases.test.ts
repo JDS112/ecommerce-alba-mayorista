@@ -1,16 +1,17 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { createDb, asService, asUser } from "./harness";
+import { createDb, asService, asUser, seedBranchStock } from "./harness";
 
 let db: PGlite;
 let supplier: string;
 let m: string; // stock 5
 let l: string; // stock 0
+let branch: string;
 const OWNER = "00000000-0000-0000-0000-0000000000b1";
 
 const buy = (items: unknown[], supplierId = supplier) =>
   asService(db, (tx) =>
-    tx.query<{ id: string }>("select register_purchase($1, $2::jsonb, 'remito 12', $3) as id", [supplierId, JSON.stringify(items), OWNER]),
+    tx.query<{ id: string }>("select register_purchase($1, $2::jsonb, 'remito 12', $3, $4) as id", [supplierId, JSON.stringify(items), OWNER, branch]),
   ).then((r) => r.rows[0].id);
 
 beforeEach(async () => {
@@ -23,6 +24,7 @@ beforeEach(async () => {
     "insert into variants (product_id, color, size, stock) select id, 'Azul', s, st from products, (values ('M', 5), ('L', 0)) t(s, st) returning id",
   );
   [m, l] = rows.map((r) => r.id);
+  branch = await seedBranchStock(db);
 });
 
 describe("register_purchase", () => {
@@ -59,6 +61,6 @@ describe("register_purchase", () => {
 
   it("is not reachable from the store", async () => {
     await expect(asUser(db, null, (tx) => tx.query("select * from suppliers"))).rejects.toThrow(/permission denied/);
-    await expect(asUser(db, null, (tx) => tx.query("select register_purchase($1, '[]', null, $2)", [supplier, OWNER]))).rejects.toThrow(/permission denied/);
+    await expect(asUser(db, null, (tx) => tx.query("select register_purchase($1, '[]', null, $2, $3)", [supplier, OWNER, branch]))).rejects.toThrow(/permission denied/);
   });
 });

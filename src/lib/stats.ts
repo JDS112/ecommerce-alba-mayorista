@@ -8,6 +8,8 @@ export type StatOrder = {
   total: number;
   /** Who rang it up (counter sales); null for web orders and sales before 0007_staff. */
   seller_id: string | null;
+  /** Branch of a counter sale (0016_branches); null for web orders. */
+  branch_id: string | null;
   order_items: { product_name: string; quantity: number; unit_price: number; unit_cost: number | null }[];
 };
 
@@ -29,6 +31,8 @@ export type Stats = {
   minorista: Split;
   /** Counter sales per seller, biggest first. */
   bySeller: SellerTotal[];
+  /** Counter sales per branch, biggest first. */
+  byBranch: SellerTotal[];
   /** heat[weekday 0=lunes][hour 0–23] = orders */
   heat: number[][];
   profit: Profit;
@@ -59,6 +63,7 @@ export function buildStats(orders: StatOrder[], days: number, now = new Date()):
   const mayorista = { pieces: 0, amount: 0 };
   const minorista = { pieces: 0, amount: 0 };
   const sellerMap = new Map<string, SellerTotal>();
+  const branchMap = new Map<string, SellerTotal>();
   let total = 0;
   let prevTotal = 0;
   let count = 0;
@@ -76,6 +81,12 @@ export function buildStats(orders: StatOrder[], days: number, now = new Date()):
     slot[o.origin === "web" ? "web" : "local"] += amount;
     total += amount;
     count++;
+    if (o.origin === "local" && o.branch_id) {
+      const b = branchMap.get(o.branch_id) ?? { id: o.branch_id, amount: 0, sales: 0 };
+      b.amount += amount;
+      b.sales++;
+      branchMap.set(o.branch_id, b);
+    }
     if (o.origin === "local" && o.seller_id) {
       const s = sellerMap.get(o.seller_id) ?? { id: o.seller_id, amount: 0, sales: 0 };
       s.amount += amount;
@@ -102,5 +113,6 @@ export function buildStats(orders: StatOrder[], days: number, now = new Date()):
 
   const top = [...sellers.values()].sort((a, b) => b.pieces - a.pieces || b.amount - a.amount).slice(0, 8);
   const bySeller = [...sellerMap.values()].sort((a, b) => b.amount - a.amount);
-  return { days, daily, total, prevTotal, orders: count, pieces, top, mayorista, minorista, bySeller, heat, profit };
+  const byBranch = [...branchMap.values()].sort((a, b) => b.amount - a.amount);
+  return { days, daily, total, prevTotal, orders: count, pieces, top, mayorista, minorista, bySeller, byBranch, heat, profit };
 }

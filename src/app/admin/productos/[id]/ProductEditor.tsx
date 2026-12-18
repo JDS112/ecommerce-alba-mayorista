@@ -80,7 +80,18 @@ function TagInput({ values, locked, onChange, label, placeholder }: { values: st
   );
 }
 
-export function ProductEditor({ product, categories, created }: { product: EditorProduct; categories: { id: string; name: string }[]; created: boolean }) {
+export function ProductEditor({
+  product,
+  categories,
+  created,
+  branches,
+}: {
+  product: EditorProduct;
+  categories: { id: string; name: string }[];
+  created: boolean;
+  branches: { id: string; name: string }[];
+}) {
+  const [stockBranch, setStockBranch] = useState(branches[0]?.id ?? "");
   const router = useRouter();
   const [name, setName] = useState(product.name);
   const [slug, setSlug] = useState(product.slug);
@@ -196,6 +207,7 @@ export function ProductEditor({ product, categories, created }: { product: Edito
         images: photos.map((p) => p.url),
         colors,
         sizes,
+        stockBranchId: stockBranch,
         stock: Object.fromEntries(Object.entries(stock).map(([k, v]) => [k, Number(v) || 0])),
       });
       if (!res.ok) return setState({ error: res.error });
@@ -445,6 +457,18 @@ export function ProductEditor({ product, categories, created }: { product: Edito
                   })}
                 </tbody>
               </table>
+              {branches.length > 1 && newUnits > 0 && (
+                <label className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-tinta-2">Las {newUnits} unidades nuevas entran en</span>
+                  <select value={stockBranch} onChange={(e) => touch(setStockBranch)(e.target.value)} className="rounded-md border border-borde bg-white px-2 py-1.5 font-medium">
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {existing.length > 0 && (
                 <p className="mt-3 text-xs text-tinta-2">
                   Los casilleros grises ya existen: su stock se cambia en <Link href="/admin/stock" className="underline">Stock</Link>, así queda registrado. Un talle en 0 se puede borrar.

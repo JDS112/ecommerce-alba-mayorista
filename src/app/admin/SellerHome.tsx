@@ -1,3 +1,4 @@
+import { METHOD_LABEL } from "@/lib/ledger";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -76,7 +77,7 @@ export async function SellerHome({ userId, name }: { userId: string; name: strin
                 <Link href={`/admin/pedidos/${s.id}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 px-5 py-3 transition-colors hover:bg-niebla md:px-6">
                   <span className="font-bold">#{s.number}</span>
                   <span className="text-tinta-2">
-                    {hhmm(s.created_at)} · {s.order_items.reduce((m, i) => m + i.quantity, 0)} prendas{s.payment_method && ` · ${s.payment_method}`}
+                    {hhmm(s.created_at)} · {s.order_items.reduce((m, i) => m + i.quantity, 0)} prendas{s.payment_method && ` · ${METHOD_LABEL[s.payment_method] ?? s.payment_method}`}
                   </span>
                   <span className="font-semibold tabular-nums">{formatARS(s.total)}</span>
                 </Link>

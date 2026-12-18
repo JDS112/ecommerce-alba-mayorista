@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { formatARS } from "@/lib/format";
 import { sortSizes } from "@/lib/sizes";
 import { inputClass, panelBox, primaryButton } from "@/components/admin/ui";
-import { savePurchaseAction } from "./actions";
+import { savePurchaseAction, searchPurchaseProductsAction } from "./actions";
 
 export type BuyProduct = { id: string; name: string; cost: number | null; variants: { id: string; color: string; size: string; stock: number }[] };
 type Line = { product: BuyProduct; cost: string; qty: Record<string, string> };
@@ -15,7 +15,8 @@ const NEW = "nuevo";
 const units = (l: Line) => Object.values(l.qty).reduce((n, q) => n + Math.max(0, Math.floor(Number(q) || 0)), 0);
 
 /** One supplier delivery: pick the supplier, add products, type units per color × size and the unit cost. */
-export function NewPurchase({ suppliers, products }: { suppliers: { id: string; name: string }[]; products: BuyProduct[] }) {
+export function NewPurchase({ suppliers, branches }: { suppliers: { id: string; name: string }[]; branches: { id: string; name: string }[] }) {
+  const [branch, setBranch] = useState(branches[0]?.id ?? "");
   const router = useRouter();
   const [supplier, setSupplier] = useState(suppliers.length ? "" : NEW);
   const [newName, setNewName] = useState("");
@@ -25,18 +26,35 @@ export function NewPurchase({ suppliers, products }: { suppliers: { id: string; 
   const [state, setState] = useState<{ error?: string; message?: string }>();
   const [saving, startSaving] = useTransition();
 
-  const free = products.filter((p) => !lines.some((l) => l.product.id === p.id));
+  const [results, setResults] = useState<{ q: string; items: BuyProduct[] } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const latest = useRef("");
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Asks the database 1 s after the last keystroke; an answer for an older text is dropped.
+  function onSearch(value: string) {
+    setSearch(value);
+    clearTimeout(timer.current);
+    const q = value.trim();
+    latest.current = q;
+    if (!q) return;
+    timer.current = setTimeout(async () => {
+      const items = await searchPurchaseProductsAction(q).catch(() => []);
+      if (latest.current === q) setResults({ q, items });
+    }, 1000);
+  }
+
+  const current = results?.q === search.trim() ? results.items : null;
+  const searching = search.trim() !== "" && current === null;
+  const free = (current ?? []).filter((p) => !lines.some((l) => l.product.id === p.id));
   const update = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const totalUnits = lines.reduce((n, l) => n + units(l), 0);
   const total = lines.reduce((n, l) => n + units(l) * (Number(l.cost) || 0), 0);
   const missingCost = lines.some((l) => units(l) > 0 && l.cost.trim() === "");
 
-  function pick(value: string) {
-    setSearch(value);
-    const p = free.find((x) => x.name === value);
-    if (!p) return;
+  function pick(p: BuyProduct) {
     setLines((ls) => [...ls, { product: p, cost: p.cost?.toString() ?? "", qty: {} }]);
-    setSearch("");
+    onSearch("");
   }
 
   function save() {
@@ -47,7 +65,7 @@ export function NewPurchase({ suppliers, products }: { suppliers: { id: string; 
         .filter((i) => i.quantity > 0),
     );
     startSaving(async () => {
-      const res = await savePurchaseAction({ supplierId: supplier && supplier !== NEW ? supplier : null, newSupplier: supplier === NEW ? newName : "", note, items });
+      const res = await savePurchaseAction({ supplierId: supplier && supplier !== NEW ? supplier : null, branchId: branch, newSupplier: supplier === NEW ? newName : "", note, items });
       if (!res.ok) return setState({ error: res.error });
       setLines([]);
       setNote("");
@@ -69,6 +87,18 @@ export function NewPurchase({ suppliers, products }: { suppliers: { id: string; 
       <h2 id="nueva" className="font-semibold">Nueva compra</h2>
 
       <div className="grid gap-4 sm:grid-cols-2">
+        {branches.length > 1 && (
+          <label className="block sm:col-span-2">
+            <span className="mb-1.5 block text-sm font-medium">Entra en la sucursal</span>
+            <select value={branch} onChange={(e) => setBranch(e.target.value)} className={inputClass}>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">Proveedor</span>
           <select required value={supplier} onChange={(e) => setSupplier(e.target.value)} className={inputClass}>
@@ -87,15 +117,43 @@ export function NewPurchase({ suppliers, products }: { suppliers: { id: string; 
         )}
       </div>
 
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-medium">Agregar producto</span>
-        <input list="compra-productos" value={search} onChange={(e) => pick(e.target.value)} placeholder="Escribí el nombre…" className={inputClass} />
-        <datalist id="compra-productos">
-          {free.map((p) => (
-            <option key={p.id} value={p.name} />
-          ))}
-        </datalist>
-      </label>
+      <div>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium">Agregar producto</span>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+            placeholder="Escribí el nombre…"
+            aria-controls="compra-resultados"
+            className={inputClass}
+          />
+        </label>
+        {search.trim() && (
+          <div id="compra-resultados" aria-live="polite" className="mt-2 rounded-md border border-linea">
+            {searching ? (
+              <p className="px-3 py-2.5 text-sm text-tinta-2">Buscando…</p>
+            ) : free.length === 0 ? (
+              <p className="px-3 py-2.5 text-sm text-tinta-2">{current?.length ? "Ya agregaste todo lo que coincide." : "No hay productos con ese nombre."}</p>
+            ) : (
+              <ul className="max-h-72 divide-y divide-linea overflow-y-auto">
+                {free.map((p) => (
+                  <li key={p.id}>
+                    <button type="button" onClick={() => pick(p)} className="flex w-full items-baseline gap-3 px-3 py-2.5 text-left text-sm hover:bg-niebla focus-visible:bg-niebla">
+                      <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
+                      <span className="shrink-0 text-xs text-tinta-2 tabular-nums">
+                        {p.variants.length} {p.variants.length === 1 ? "talle" : "talles"} · {p.variants.reduce((n, v) => n + v.stock, 0)} en stock
+                        {p.cost !== null && ` · costo ${formatARS(p.cost)}`}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
 
       {lines.map((l, i) => {
         const colors = [...new Set(l.product.variants.map((v) => v.color))];

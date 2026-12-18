@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { sortSizes } from "@/lib/catalog";
 import { formatDateTimeAR } from "@/lib/dates";
 import { formatARS } from "@/lib/format";
 import { staffNames } from "@/lib/staff";
 import { Empty, PageHeader, panelBox } from "@/components/admin/ui";
-import { NewPurchase, type BuyProduct } from "./NewPurchase";
+import { getBranches } from "@/lib/branches";
+import { NewPurchase } from "./NewPurchase";
 
 export const metadata: Metadata = { title: "Compras" };
 
@@ -16,6 +16,7 @@ type Purchase = {
   note: string | null;
   total: number;
   user_id: string | null;
+  branch_id: string | null;
   suppliers: { name: string };
   purchase_items: { product_name: string; color: string; size: string; quantity: number; unit_cost: number }[];
 };
@@ -23,25 +24,15 @@ type Purchase = {
 export default async function ComprasPage() {
   await requireAdmin();
   const db = supabaseAdmin();
-  // shortcut: loads every variant up front (1000-row cap), like the POS; switch to server search past that.
-  const [{ data: suppliers }, { data: variants }, { data: recent }] = await Promise.all([
+  const [{ data: suppliers }, { data: recent }, branches] = await Promise.all([
     db.from("suppliers").select("id, name").order("name"),
-    db.from("variants").select("id, color, size, stock, products!inner(id, name, cost)"),
     db
       .from("purchases")
-      .select("id, created_at, note, total, user_id, suppliers(name), purchase_items(product_name, color, size, quantity, unit_cost)")
+      .select("id, created_at, note, total, user_id, branch_id, suppliers(name), purchase_items(product_name, color, size, quantity, unit_cost)")
       .order("created_at", { ascending: false })
       .limit(30),
+    getBranches(),
   ]);
-
-  const byProduct = new Map<string, BuyProduct>();
-  for (const v of (variants ?? []) as unknown as { id: string; color: string; size: string; stock: number; products: { id: string; name: string; cost: number | null } }[]) {
-    const p = byProduct.get(v.products.id) ?? { id: v.products.id, name: v.products.name, cost: v.products.cost, variants: [] };
-    p.variants.push({ id: v.id, color: v.color, size: v.size, stock: v.stock });
-    byProduct.set(p.id, p);
-  }
-  const products = [...byProduct.values()].sort((a, b) => a.name.localeCompare(b.name));
-  for (const p of products) p.variants.sort((a, b) => a.color.localeCompare(b.color) || sortSizes(a.size, b.size));
 
   const purchases = (recent ?? []) as unknown as Purchase[];
   const people = await staffNames(
@@ -52,7 +43,7 @@ export default async function ComprasPage() {
     <div>
       <PageHeader title="Compras" sub="Cada mercadería que entra: de quién, cuánto y a qué costo. Suma stock y actualiza el costo del producto." />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <NewPurchase suppliers={suppliers ?? []} products={products} />
+        <NewPurchase suppliers={suppliers ?? []} branches={branches.filter((b) => b.active)} />
 
         <section className={panelBox} aria-labelledby="ultimas">
           <h2 id="ultimas" className="mb-3 font-semibold">Últimas compras</h2>
@@ -70,6 +61,7 @@ export default async function ComprasPage() {
                           <span className="block truncate font-medium">{p.suppliers.name}</span>
                           <span className="block text-xs text-tinta-2">
                             {formatDateTimeAR(p.created_at)}
+                            {branches.length > 1 && p.branch_id && ` · ${branches.find((b) => b.id === p.branch_id)?.name ?? ""}`}
                             {people.get(p.user_id ?? "") && ` · ${people.get(p.user_id!)}`}
                           </span>
                         </span>

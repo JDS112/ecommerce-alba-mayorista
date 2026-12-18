@@ -39,6 +39,7 @@ const productSchema = z.object({
   colors: z.array(label).max(30),
   sizes: z.array(label).max(30),
   stock: z.record(z.string(), z.number()),
+  stockBranchId: z.uuid(),
 });
 
 export type ProductInput = z.input<typeof productSchema>;
@@ -101,7 +102,7 @@ export async function saveProductAction(input: ProductInput): Promise<{ ok: true
     // Initial stock goes through adjust_stock so it shows in the movement history.
     for (const v of created ?? []) {
       const qty = plan.find((p) => p.color === v.color && p.size === v.size)?.initial ?? 0;
-      if (qty > 0) await db.rpc("adjust_stock", { p_variant_id: v.id, p_delta: qty, p_note: "Stock inicial", p_user_id: user.id });
+      if (qty > 0) await db.rpc("adjust_stock", { p_variant_id: v.id, p_delta: qty, p_note: "Stock inicial", p_user_id: user.id, p_branch_id: d.stockBranchId });
     }
   }
   refresh(d.id);

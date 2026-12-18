@@ -9,6 +9,7 @@ const order = (created_at: string, o: Partial<StatOrder> = {}): StatOrder => ({
   discount: 0,
   total: 1000,
   seller_id: null,
+  branch_id: null,
   order_items: [{ product_name: "Vestido Lino", quantity: 2, unit_price: 500, unit_cost: null }],
   ...o,
 });
@@ -43,12 +44,18 @@ describe("buildStats", () => {
         order("2026-12-12T15:00:00Z", { origin: "local", seller_id: "ana" }),
         order("2026-12-13T15:00:00Z", { origin: "local", seller_id: "ana", total: 500 }),
         order("2026-12-13T16:00:00Z", { origin: "local", seller_id: "beto", total: 2000 }),
+        order("2026-12-13T17:00:00Z", { origin: "local", branch_id: "norte", total: 300, order_items: [] }),
+        order("2026-12-13T18:00:00Z", { origin: "local", branch_id: "centro", total: 900, order_items: [] }),
       ],
       7,
       now,
     );
     expect(s.prevTotal).toBe(1000);
-    expect(s.orders).toBe(5);
+    expect(s.orders).toBe(7);
+    expect(s.byBranch).toEqual([
+      { id: "centro", amount: 900, sales: 1 },
+      { id: "norte", amount: 300, sales: 1 },
+    ]);
     expect(s.bySeller).toEqual([
       { id: "beto", amount: 2000, sales: 1 },
       { id: "ana", amount: 1500, sales: 2 },

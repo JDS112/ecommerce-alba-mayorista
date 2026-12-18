@@ -14,8 +14,12 @@ const MODES: { value: StockMode; label: string; hint: string }[] = [
 
 const square = "inline-flex size-11 items-center justify-center rounded-md border border-borde bg-white text-tinta transition-colors hover:border-tinta-2 disabled:opacity-40";
 
-/** Movement form for one variant: type, quantity, preset reason, live preview of the resulting stock. */
-export function StockAdjust({ variantId, stock, low }: { variantId: string; stock: number; low: number }) {
+export type ShelfBranch = { id: string; name: string; stock: number };
+
+/** Movement form for one variant in one branch: type, quantity, preset reason, live preview of the resulting stock. */
+export function StockAdjust({ variantId, branches, initialBranch, low }: { variantId: string; branches: ShelfBranch[]; initialBranch: string; low: number }) {
+  const [branchId, setBranchId] = useState(initialBranch);
+  const stock = branches.find((b) => b.id === branchId)?.stock ?? 0;
   const [mode, setMode] = useState<StockMode>("in");
   const [qty, setQty] = useState(1);
   const [reason, setReason] = useState(STOCK_REASONS.in[0]);
@@ -45,6 +49,25 @@ export function StockAdjust({ variantId, stock, low }: { variantId: string; stoc
 
   return (
     <div ref={box} className="scroll-mt-4 space-y-5">
+      {branches.length > 1 && (
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium">Sucursal</span>
+          <select
+            value={branchId}
+            onChange={(e) => {
+              setBranchId(e.target.value);
+              if (mode === "count") setQty(branches.find((b) => b.id === e.target.value)?.stock ?? 0);
+            }}
+            className={inputClass}
+          >
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name} · hay {b.stock}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div role="radiogroup" aria-label="Tipo de movimiento" className="grid grid-cols-3 gap-1 rounded-md bg-niebla p-1">
         {MODES.map((m) => (
           <button
@@ -63,6 +86,7 @@ export function StockAdjust({ variantId, stock, low }: { variantId: string; stoc
 
       <form action={action} className="space-y-5">
         <input type="hidden" name="variantId" value={variantId} />
+        <input type="hidden" name="branchId" value={branchId} />
         <input type="hidden" name="mode" value={mode} />
         <input type="hidden" name="reason" value={reason} />
 

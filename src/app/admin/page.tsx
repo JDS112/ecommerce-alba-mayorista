@@ -8,6 +8,7 @@ import { hoursAgo, minutesOfDayAR, startOfTodayAR } from "@/lib/dates";
 import { formatARS } from "@/lib/format";
 import type { OrderStatus } from "@/lib/orders";
 import { Empty, PageHeader, StatusPill, panelBox, primaryButton } from "@/components/admin/ui";
+import { getBranches } from "@/lib/branches";
 import { PERIODS, buildStats, statsFrom, type Period, type StatOrder } from "@/lib/stats";
 import { cellTimes, hoursOf, opensOn, resolveCell, shortHour, todayAR, weekdayOf, type ChangeRow, type TemplateRow } from "@/lib/shifts";
 import { staffNames } from "@/lib/staff";
@@ -24,7 +25,7 @@ type DayOrder = {
   price_type: string;
   order_items: { quantity: number }[];
 };
-type Waiting = DayOrder & { customers: { name: string; city: string | null } | null };
+type Waiting = DayOrder & { contact_name: string | null; contact_city: string | null; customers: { name: string; city: string | null } | null };
 type Low = { id: string; color: string; size: string; stock: number; products: { name: string } };
 
 const qty = (o: { order_items: { quantity: number }[] }) => o.order_items.reduce((n, i) => n + i.quantity, 0);
@@ -104,7 +105,7 @@ async function statOrders(from: string) {
   for (let i = 0; ; i += 1000) {
     const { data, error } = await db
       .from("orders")
-      .select("created_at, origin, price_type, subtotal, discount, total, seller_id, order_items(product_name, quantity, unit_price, unit_cost)")
+      .select("created_at, origin, price_type, subtotal, discount, total, seller_id, branch_id, order_items(product_name, quantity, unit_price, unit_cost)")
       .neq("status", "cancelado")
       .gte("created_at", from)
       .order("created_at")
@@ -127,7 +128,7 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
     db.from("orders").select("id, number, status, origin, created_at, subtotal, total, price_type, order_items(quantity)").gte("created_at", startOfTodayAR(now)).order("created_at"),
     db
       .from("orders")
-      .select("id, number, status, origin, created_at, subtotal, total, price_type, order_items(quantity), customers(name, city)")
+      .select("id, number, status, origin, created_at, subtotal, total, price_type, order_items(quantity), contact_name, contact_city, customers(name, city)")
       .eq("status", "nuevo")
       .order("created_at")
       .limit(8),
@@ -141,11 +142,13 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
     statOrders(statsFrom(period, now)),
   ]);
   const dayAR = todayAR(now);
-  const [{ data: staffRows }, { data: shiftTemplate }, { data: shiftChanges }] = await Promise.all([
+  const [{ data: staffRows }, { data: shiftTemplate }, { data: shiftChanges }, branches] = await Promise.all([
     db.from("admins").select("user_id, name, active"),
     db.from("shift_template").select("user_id, weekday"),
     db.from("shift_changes").select("day, user_id, works, arrived_at, left_at, note").eq("day", dayAR),
+    getBranches(),
   ]);
+  const branchName = new Map(branches.map((b) => [b.id, b.name]));
   const staffName = await staffNames((staffRows ?? []) as { user_id: string; name: string }[]);
   const onShift = (staffRows ?? [])
     .filter((a) => a.active)
@@ -232,9 +235,9 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
                   <Link href={`/admin/pedidos/${o.id}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 px-5 py-3 transition-colors hover:bg-niebla md:px-6">
                     <span className="text-sm font-bold">#{o.number}</span>
                     <span className="min-w-0">
-                      <span className="block truncate font-medium">{o.customers?.name ?? "Sin nombre"}</span>
+                      <span className="block truncate font-medium">{o.contact_name ?? o.customers?.name ?? "Sin nombre"}</span>
                       <span className="block truncate text-xs text-tinta-2">
-                        {o.customers?.city ?? "—"} · {qty(o)} prendas · {hoursAgo(o.created_at, now)}
+                        {o.contact_city ?? o.customers?.city ?? "—"} · {qty(o)} prendas · {hoursAgo(o.created_at, now)}
                       </span>
                     </span>
                     <span className="text-right">
@@ -328,26 +331,11 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
           )}
         </section>
 
-        {stats.bySeller.length > 0 && (
-          <section className={panelBox} aria-labelledby="vendedores">
-            <h3 id="vendedores" className="mb-4 font-semibold">
-              Ventas del local por vendedor
-            </h3>
-            <ol className="space-y-3">
-              {stats.bySeller.map((s) => (
-                <li key={s.id} className="grid grid-cols-[minmax(0,10rem)_1fr] items-center gap-3 text-sm">
-                  <span className="truncate">{staffName.get(s.id) ?? "Ex empleado"}</span>
-                  <span className="flex items-center gap-2">
-                    <span className="h-4 rounded-r-[4px] bg-hoja" style={{ width: `${Math.max(2, (s.amount / stats.bySeller[0].amount) * 75)}%` }} />
-                    <span className="whitespace-nowrap text-xs font-semibold tabular-nums">{formatARS(s.amount)}</span>
-                    <span className="whitespace-nowrap text-xs text-tinta-2">
-                      · {s.sales} {s.sales === 1 ? "venta" : "ventas"}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
+        {(stats.bySeller.length > 0 || stats.byBranch.length > 1) && (
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            {stats.byBranch.length > 1 && <RankedSales id="sucursales" title="Ventas del local por sucursal" rows={stats.byBranch} nameOf={(id) => branchName.get(id) ?? "Sucursal borrada"} />}
+            {stats.bySeller.length > 0 && <RankedSales id="vendedores" title="Ventas del local por vendedor" rows={stats.bySeller} nameOf={(id) => staffName.get(id) ?? "Ex empleado"} />}
+          </div>
         )}
 
         <section className={panelBox} aria-labelledby="horas">
@@ -356,5 +344,30 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
         </section>
       </section>
     </div>
+  );
+}
+
+/** Horizontal bars of counter sales (per seller or per branch), longest first. */
+function RankedSales({ id, title, rows, nameOf }: { id: string; title: string; rows: { id: string; amount: number; sales: number }[]; nameOf: (id: string) => string }) {
+  return (
+    <section className={panelBox} aria-labelledby={id}>
+      <h3 id={id} className="mb-4 font-semibold">
+        {title}
+      </h3>
+      <ol className="space-y-3">
+        {rows.map((s) => (
+          <li key={s.id} className="grid grid-cols-[minmax(0,10rem)_1fr] items-center gap-3 text-sm">
+            <span className="truncate">{nameOf(s.id)}</span>
+            <span className="flex items-center gap-2">
+              <span className="h-4 rounded-r-[4px] bg-hoja" style={{ width: `${Math.max(2, (s.amount / rows[0].amount) * 75)}%` }} />
+              <span className="whitespace-nowrap text-xs font-semibold tabular-nums">{formatARS(s.amount)}</span>
+              <span className="whitespace-nowrap text-xs text-tinta-2">
+                · {s.sales} {s.sales === 1 ? "venta" : "ventas"}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
