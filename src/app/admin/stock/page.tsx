@@ -16,9 +16,9 @@ import { ZeroProduct } from "./ZeroProduct";
 export const metadata: Metadata = { title: "Stock" };
 
 type Row = { id: string; color: string; size: string; sku: string | null; stock: number; products: { id: string; name: string; active: boolean } };
-type Movement = { id: string; delta: number; reason: string; note: string | null; created_at: string; user_id: string | null; orders: { number: number; seller_id: string | null } | null };
+type Movement = { id: string; delta: number; reason: string; note: string | null; created_at: string; user_id: string | null; orders: { number: number; seller_id: string | null } | null; purchases: { suppliers: { name: string } } | null };
 
-const REASON: Record<string, string> = { pedido: "Pedido web", venta_local: "Venta local", cancelacion: "Cancelación", ajuste: "Ajuste" };
+const REASON: Record<string, string> = { pedido: "Pedido web", venta_local: "Venta local", cancelacion: "Cancelación", ajuste: "Ajuste", compra: "Compra" };
 
 export default async function StockPage({ searchParams }: PageProps<"/admin/stock">) {
   await requireStaff();
@@ -33,7 +33,7 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
   const [{ data }, history] = await Promise.all([
     db.from("variants").select("id, color, size, sku, stock, products!inner(id, name, active)"),
     selectedId
-      ? db.from("stock_movements").select("id, delta, reason, note, created_at, user_id, orders(number, seller_id)").eq("variant_id", selectedId).order("created_at", { ascending: false }).limit(15)
+      ? db.from("stock_movements").select("id, delta, reason, note, created_at, user_id, orders(number, seller_id), purchases(suppliers(name))").eq("variant_id", selectedId).order("created_at", { ascending: false }).limit(15)
       : Promise.resolve({ data: null }),
   ]);
   // shortcut: loads all variants (Supabase caps a query at 1000 rows) and filters in memory; move filtering to SQL past ~1000 variants.
@@ -184,6 +184,7 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
                           <span className="block">
                             {m.reason === "ajuste" && m.note ? m.note : REASON[m.reason]}
                             {m.orders && ` #${m.orders.number}`}
+                            {m.purchases && ` · ${m.purchases.suppliers.name}`}
                           </span>
                           <span className="block text-xs text-tinta-2">
                             {formatDateTimeAR(m.created_at)}
