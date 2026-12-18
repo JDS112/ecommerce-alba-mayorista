@@ -1,7 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
-import { loginAction, registerAction, updateProfileAction, type FormState } from "@/app/(tienda)/cuenta/actions";
+import Link from "next/link";
+import {
+  loginAction,
+  registerAction,
+  requestPasswordResetAction,
+  updatePasswordAction,
+  updateProfileAction,
+  type FormState,
+} from "@/app/(tienda)/cuenta/actions";
 
 import { buttonPrimary, fieldClass as inputClass } from "@/components/store-ui";
 
@@ -29,8 +37,34 @@ export function LoginForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       <Field label="Email" name="email" type="email" required autoComplete="email" />
       <Field label="Contraseña" name="password" type="password" required autoComplete="current-password" />
+      <p className="-mt-2 text-right text-sm">
+        <Link href="/recuperar" className="text-tinta-2 underline">¿Olvidaste tu contraseña?</Link>
+      </p>
       <Feedback state={state} />
       <button disabled={pending} className={button}>{pending ? "Ingresando…" : "Ingresar"}</button>
+    </form>
+  );
+}
+
+export function ResetRequestForm() {
+  const [state, action, pending] = useActionState(requestPasswordResetAction, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <Field label="Email de tu cuenta" name="email" type="email" required autoComplete="email" />
+      <Feedback state={state} />
+      <button disabled={pending} className={button}>{pending ? "Enviando…" : "Mandarme el link"}</button>
+    </form>
+  );
+}
+
+export function NewPasswordForm() {
+  const [state, action, pending] = useActionState(updatePasswordAction, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <Field label="Contraseña nueva (mínimo 8 caracteres)" name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" />
+      <Field label="Repetila" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" />
+      <Feedback state={state} />
+      <button disabled={pending} className={button}>{pending ? "Guardando…" : "Guardar contraseña"}</button>
     </form>
   );
 }

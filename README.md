@@ -25,7 +25,12 @@ Tienda online mayorista/minorista con pedidos por WhatsApp, cuentas de cliente o
    9. `supabase/migrations/0009_opening_hours.sql`
    10. `supabase/migrations/0010_stock_user.sql`
    11. `supabase/migrations/0011_shift_times.sql`
-   12. (opcional, datos de prueba) `supabase/seed.sql`. Antes de cargar el catálogo real, borrá esos productos desde el panel o con `delete from products;`.
+   12. `supabase/migrations/0012_cost.sql`
+   13. `supabase/migrations/0013_purchases.sql`
+   14. `supabase/migrations/0014_payments.sql`
+   15. `supabase/migrations/0015_customers.sql`
+   16. `supabase/migrations/0016_branches.sql`
+   17. (opcional, datos de prueba) `supabase/seed.sql`. Antes de cargar el catálogo real, borrá esos productos desde el panel o con `delete from products;`.
 
    Con la CLI también funciona: `npx supabase link --project-ref <ref>` y después `npx supabase db push`.
 3. En **Project Settings → API** copiá la URL del proyecto, la `anon key` y la `service_role key`.
@@ -49,7 +54,7 @@ npm run dev                  # http://localhost:3000
 
 1. En Supabase, **Authentication → URL Configuration**:
    - **Site URL**: el dominio de la tienda (en local, `http://localhost:3000`).
-   - **Redirect URLs**: agregá `<dominio>/auth/callback` y `<dominio>/auth/invitacion` (la segunda es para invitar empleados).
+   - **Redirect URLs**: agregá `<dominio>/auth/callback` y `<dominio>/auth/invitacion` (la segunda es para invitar empleados). `/auth/callback` también recibe el link de "¿Olvidaste tu contraseña?".
 2. Registrate en la tienda (`/registro`) con el email del dueño y confirmá el email.
 3. En el **SQL Editor** de Supabase, convertí esa cuenta en dueña (acceso total):
    ```sql
