@@ -8,19 +8,24 @@ import { AdminNav } from "@/components/admin/AdminNav";
 export const metadata: Metadata = { title: { default: "Panel", template: "%s | Panel Alba" }, robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, role, name } = await requireStaff();
-  const collapsed = (await cookies()).get("admin-nav")?.value === "collapsed";
-  const email = user.email ?? "";
   const db = supabaseAdmin();
-  const settings = await getSettings();
-  const [nuevos, bajos] = await Promise.all([
+  // Everything in parallel: one round trip of waiting instead of four in a row.
+  const settingsP = getSettings();
+  const [{ user, role, name }, jar, settings, nuevos, bajos] = await Promise.all([
+    requireStaff(),
+    cookies(),
+    settingsP,
     db.from("orders").select("id", { count: "exact", head: true }).eq("status", "nuevo"),
-    db
-      .from("variants")
-      .select("id, products!inner(active)", { count: "exact", head: true })
-      .eq("products.active", true)
-      .lte("stock", settings.low_stock_threshold),
+    settingsP.then((s) =>
+      db
+        .from("variants")
+        .select("id, products!inner(active)", { count: "exact", head: true })
+        .eq("products.active", true)
+        .lte("stock", s.low_stock_threshold),
+    ),
   ]);
+  const collapsed = jar.get("admin-nav")?.value === "collapsed";
+  const email = user.email ?? "";
   return (
     <div className="panel flex min-h-screen flex-col md:flex-row">
       <AdminNav

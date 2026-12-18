@@ -1,12 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
-import type { User } from "@supabase/supabase-js";
 import { createServerSupabase } from "./supabase/server";
 import { supabaseAdmin } from "./supabase/admin";
 
 export type StaffRole = "duena" | "vendedor";
-export type Staff = { user: User; role: StaffRole; name: string };
+/** Panel user from the verified session token: only what the panel uses. */
+export type StaffUser = { id: string; email?: string };
+export type Staff = { user: StaffUser; role: StaffRole; name: string };
 
 export async function getUser() {
   const supabase = await createServerSupabase();
@@ -15,9 +16,14 @@ export async function getUser() {
 }
 
 /** The signed-in panel user and their role; cached per request (layout and page both ask). */
+// getClaims verifies the token locally against the project's signing keys (ES256): no Auth round trip per page.
+// A deactivated member is still blocked by admins.active below on every request.
 const getStaff = cache(async (): Promise<Staff | null | "anon"> => {
-  const user = await getUser();
-  if (!user) return "anon";
+  const supabase = await createServerSupabase();
+  const { data: auth } = await supabase.auth.getClaims();
+  const claims = auth?.claims;
+  if (!claims?.sub) return "anon";
+  const user: StaffUser = { id: claims.sub, email: typeof claims.email === "string" ? claims.email : undefined };
   const { data } = await supabaseAdmin().from("admins").select("role, name, active").eq("user_id", user.id).maybeSingle();
   if (!data?.active) return null;
   return { user, role: data.role as StaffRole, name: data.name || user.email?.split("@")[0] || "Equipo" };
@@ -32,7 +38,7 @@ export async function requireStaff(): Promise<Staff> {
 }
 
 /** Owner-only pages and actions (Productos, Imágenes, Configuración, Empleados, cancelling orders, editing customers). */
-export async function requireAdmin(): Promise<User> {
+export async function requireAdmin(): Promise<StaffUser> {
   const staff = await requireStaff();
   if (staff.role !== "duena") redirect("/admin");
   return staff.user;

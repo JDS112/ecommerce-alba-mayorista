@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createServerSupabase } from "./supabase/server";
 
 export type Settings = {
@@ -18,7 +19,8 @@ export type Settings = {
 
 const HOURS = ["weekday_open", "weekday_close", "saturday_open", "saturday_close", "sunday_open", "sunday_close"] as const;
 
-export async function getSettings(): Promise<Settings> {
+/** Once per request: the admin layout and the page both ask. */
+export const getSettings = cache(async (): Promise<Settings> => {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase
     .from("settings")
@@ -27,4 +29,4 @@ export async function getSettings(): Promise<Settings> {
   if (error) throw error;
   for (const k of HOURS) data[k] = String(data[k]).slice(0, 5);
   return data;
-}
+});
