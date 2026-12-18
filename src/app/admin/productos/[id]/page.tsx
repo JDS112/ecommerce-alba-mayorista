@@ -38,6 +38,7 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
         category_id: null,
         price_retail: null,
         price_wholesale: null,
+        cost: null,
         featured: false,
         active: true,
         images: [],

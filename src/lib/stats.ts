@@ -8,13 +8,15 @@ export type StatOrder = {
   total: number;
   /** Who rang it up (counter sales); null for web orders and sales before 0007_staff. */
   seller_id: string | null;
-  order_items: { product_name: string; quantity: number; unit_price: number }[];
+  order_items: { product_name: string; quantity: number; unit_price: number; unit_cost: number | null }[];
 };
 
 export type DayTotal = { day: string; web: number; local: number };
 export type Seller = { name: string; pieces: number; amount: number };
 export type Split = { pieces: number; amount: number };
 export type SellerTotal = { id: string; amount: number; sales: number };
+/** Profit over orders whose every item has a cost (discount included, shipping left out); `missing` counts orders left out. */
+export type Profit = { sales: number; profit: number; missing: number };
 export type Stats = {
   days: number;
   daily: DayTotal[];
@@ -29,6 +31,7 @@ export type Stats = {
   bySeller: SellerTotal[];
   /** heat[weekday 0=lunes][hour 0–23] = orders */
   heat: number[][];
+  profit: Profit;
 };
 
 export const PERIODS = [7, 30, 90] as const;
@@ -60,6 +63,7 @@ export function buildStats(orders: StatOrder[], days: number, now = new Date()):
   let prevTotal = 0;
   let count = 0;
   let pieces = 0;
+  const profit: Profit = { sales: 0, profit: 0, missing: 0 };
 
   for (const o of orders) {
     const d = ar(o.created_at);
@@ -84,6 +88,10 @@ export function buildStats(orders: StatOrder[], days: number, now = new Date()):
     const split = o.price_type === "mayorista" ? mayorista : minorista;
     split.pieces += qty;
     split.amount += o.subtotal - o.discount;
+    if (o.order_items.every((i) => i.unit_cost != null)) {
+      profit.sales += o.subtotal - o.discount;
+      profit.profit += o.subtotal - o.discount - o.order_items.reduce((n, i) => n + i.quantity * (i.unit_cost ?? 0), 0);
+    } else profit.missing++;
     for (const it of o.order_items) {
       const s = sellers.get(it.product_name) ?? { name: it.product_name, pieces: 0, amount: 0 };
       s.pieces += it.quantity;
@@ -94,5 +102,5 @@ export function buildStats(orders: StatOrder[], days: number, now = new Date()):
 
   const top = [...sellers.values()].sort((a, b) => b.pieces - a.pieces || b.amount - a.amount).slice(0, 8);
   const bySeller = [...sellerMap.values()].sort((a, b) => b.amount - a.amount);
-  return { days, daily, total, prevTotal, orders: count, pieces, top, mayorista, minorista, bySeller, heat };
+  return { days, daily, total, prevTotal, orders: count, pieces, top, mayorista, minorista, bySeller, heat, profit };
 }

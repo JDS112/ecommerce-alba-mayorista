@@ -104,7 +104,7 @@ async function statOrders(from: string) {
   for (let i = 0; ; i += 1000) {
     const { data, error } = await db
       .from("orders")
-      .select("created_at, origin, price_type, subtotal, discount, total, seller_id, order_items(product_name, quantity, unit_price)")
+      .select("created_at, origin, price_type, subtotal, discount, total, seller_id, order_items(product_name, quantity, unit_price, unit_cost)")
       .neq("status", "cancelado")
       .gte("created_at", from)
       .order("created_at")
@@ -307,6 +307,26 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
             <PriceSplit mayorista={stats.mayorista} minorista={stats.minorista} />
           </section>
         </div>
+
+        <section className={panelBox} aria-labelledby="ganancia">
+          <h3 id="ganancia" className="mb-3 font-semibold">Ganancia</h3>
+          {stats.profit.sales > 0 ? (
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-2xl font-semibold tabular-nums">{formatARS(stats.profit.profit)}</span>
+              <span className="text-sm text-tinta-2 tabular-nums">
+                margen {Math.round((stats.profit.profit / stats.profit.sales) * 100)}% sobre {formatARS(stats.profit.sales)} vendidos (sin envío)
+              </span>
+            </p>
+          ) : (
+            <p className="text-sm text-tinta-2">Todavía no hay ventas con costo cargado en este período.</p>
+          )}
+          {stats.profit.missing > 0 && (
+            <p className="mt-2 text-sm text-tinta-2">
+              {stats.profit.missing} {stats.profit.missing === 1 ? "venta queda" : "ventas quedan"} afuera porque tienen prendas sin costo. Cargalo en cada{" "}
+              <Link href="/admin/productos" className="underline">producto</Link>; cuenta desde las ventas siguientes.
+            </p>
+          )}
+        </section>
 
         {stats.bySeller.length > 0 && (
           <section className={panelBox} aria-labelledby="vendedores">

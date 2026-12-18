@@ -25,6 +25,7 @@ export type EditorProduct = {
   category_id: string | null;
   price_retail: number | null;
   price_wholesale: number | null;
+  cost: number | null;
   featured: boolean;
   active: boolean;
   images: string[];
@@ -87,6 +88,7 @@ export function ProductEditor({ product, categories, created }: { product: Edito
   const [categoryId, setCategoryId] = useState(product.category_id ?? "");
   const [retail, setRetail] = useState(product.price_retail?.toString() ?? "");
   const [wholesale, setWholesale] = useState(product.price_wholesale?.toString() ?? "");
+  const [cost, setCost] = useState(product.cost?.toString() ?? "");
   const [active, setActive] = useState(product.active);
   const [featured, setFeatured] = useState(product.featured);
   const [photos, setPhotos] = useState<Photo[]>(product.images.map((url) => ({ url })));
@@ -122,6 +124,8 @@ export function ProductEditor({ product, categories, created }: { product: Edito
   const r = Number(retail);
   const w = Number(wholesale);
   const discount = r > 0 && w > 0 && w < r ? Math.round((1 - w / r) * 100) : null;
+  const c = cost.trim() === "" ? null : Number(cost);
+  const gain = (price: number, cost: number) => `${formatARS(price - cost)} (${Math.round(((price - cost) / price) * 100)}%)`;
   const uploading = photos.some((p) => p.uploading);
 
   async function addFiles(picked: File[]) {
@@ -186,6 +190,7 @@ export function ProductEditor({ product, categories, created }: { product: Edito
         categoryId: categoryId || null,
         priceRetail: Math.round(r),
         priceWholesale: Math.round(w),
+        cost: c === null ? null : Math.round(c),
         featured,
         active,
         images: photos.map((p) => p.url),
@@ -484,6 +489,28 @@ export function ProductEditor({ product, categories, created }: { product: Edito
                   ? `Mayorista ${discount}% más barato · se aplica desde el mínimo de prendas`
                   : "Cargá los dos precios en pesos, sin centavos."}
             </p>
+            <label className="block border-t border-linea pt-3">
+              <span className="mb-1.5 block text-sm font-medium">
+                Costo <span className="font-normal text-tinta-2">· opcional, no se muestra en la tienda</span>
+              </span>
+              <span className="relative block">
+                <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tinta-2">$</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  value={cost}
+                  onChange={(e) => touch(setCost)(e.target.value)}
+                  className={`${inputClass} pl-7`}
+                />
+              </span>
+            </label>
+            {c !== null && r > 0 && w > 0 && (
+              <p className={`text-sm ${c >= w ? "text-error" : "text-tinta-2"}`} aria-live="polite">
+                {c >= w ? "El costo es igual o mayor al precio mayorista." : `Ganás ${gain(r, c)} por minorista y ${gain(w, c)} por mayorista.`}
+              </p>
+            )}
           </div>
         </section>
 

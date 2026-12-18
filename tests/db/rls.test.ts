@@ -81,6 +81,16 @@ describe("rls", () => {
     expect(r.rows[0].stock).toBe(10);
   });
 
+
+  it("cost stays hidden from the store and is copied into each sale", async () => {
+    await db.query("update products set cost = 40");
+    await expect(asUser(db, null, (tx) => tx.query("select cost from products"))).rejects.toThrow(/permission denied/);
+    await order(U1, "1100000001");
+    await expect(asUser(db, U1, (tx) => tx.query("select unit_cost from order_items"))).rejects.toThrow(/permission denied/);
+    await db.query("update products set cost = 99");
+    const r = await db.query<{ unit_cost: number }>("select unit_cost from order_items");
+    expect(r.rows).toEqual([{ unit_cost: 40 }]);
+  });
   it("user cannot make themselves admin", async () => {
     await expect(asUser(db, U1, (tx) => tx.query("insert into admins values ($1)", [U1]))).rejects.toThrow();
   });

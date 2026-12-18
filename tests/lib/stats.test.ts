@@ -9,7 +9,7 @@ const order = (created_at: string, o: Partial<StatOrder> = {}): StatOrder => ({
   discount: 0,
   total: 1000,
   seller_id: null,
-  order_items: [{ product_name: "Vestido Lino", quantity: 2, unit_price: 500 }],
+  order_items: [{ product_name: "Vestido Lino", quantity: 2, unit_price: 500, unit_cost: null }],
   ...o,
 });
 
@@ -38,7 +38,7 @@ describe("buildStats", () => {
       [
         order("2026-12-01T15:00:00Z"), // fuera de los 7 días: período anterior
         order("2026-11-20T15:00:00Z"), // antes del período anterior: no cuenta
-        order("2026-12-10T15:00:00Z", { price_type: "mayorista", order_items: [{ product_name: "Faja", quantity: 12, unit_price: 300 }] }),
+        order("2026-12-10T15:00:00Z", { price_type: "mayorista", order_items: [{ product_name: "Faja", quantity: 12, unit_price: 300, unit_cost: null }] }),
         order("2026-12-11T15:00:00Z"),
         order("2026-12-12T15:00:00Z", { origin: "local", seller_id: "ana" }),
         order("2026-12-13T15:00:00Z", { origin: "local", seller_id: "ana", total: 500 }),
@@ -58,6 +58,22 @@ describe("buildStats", () => {
     expect(s.minorista.pieces).toBe(8);
   });
 
+
+  it("adds profit only for orders whose items all have a cost", () => {
+    const items = (cost: number | null) => [
+      { product_name: "Vestido Lino", quantity: 2, unit_price: 500, unit_cost: 300 },
+      { product_name: "Faja", quantity: 1, unit_price: 200, unit_cost: cost },
+    ];
+    const s = buildStats(
+      [
+        order("2026-12-13T15:00:00Z", { subtotal: 1200, discount: 100, total: 1600, order_items: items(50) }), // 1100 − 650
+        order("2026-12-13T16:00:00Z", { subtotal: 1200, order_items: items(null) }),
+      ],
+      7,
+      now,
+    );
+    expect(s.profit).toEqual({ sales: 1100, profit: 450, missing: 1 });
+  });
   it("starts the query window two periods back", () => {
     expect(statsFrom(7, now)).toBe("2026-12-01T03:00:00.000Z");
   });
