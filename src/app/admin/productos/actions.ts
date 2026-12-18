@@ -32,12 +32,14 @@ const productSchema = z.object({
   categoryId: z.uuid().nullable(),
   priceRetail: z.number().int().positive().max(100_000_000),
   priceWholesale: z.number().int().positive().max(100_000_000),
+  cost: z.number().int().nonnegative().max(100_000_000).nullable(),
   featured: z.boolean(),
   active: z.boolean(),
   images: z.array(z.string().url()).max(30),
   colors: z.array(label).max(30),
   sizes: z.array(label).max(30),
   stock: z.record(z.string(), z.number()),
+  stockBranchId: z.uuid(),
 });
 
 export type ProductInput = z.input<typeof productSchema>;
@@ -66,6 +68,7 @@ export async function saveProductAction(input: ProductInput): Promise<{ ok: true
     category_id: d.categoryId,
     price_retail: d.priceRetail,
     price_wholesale: d.priceWholesale,
+    cost: d.cost,
     featured: d.featured,
     active: d.active,
     images: d.images,
@@ -99,7 +102,7 @@ export async function saveProductAction(input: ProductInput): Promise<{ ok: true
     // Initial stock goes through adjust_stock so it shows in the movement history.
     for (const v of created ?? []) {
       const qty = plan.find((p) => p.color === v.color && p.size === v.size)?.initial ?? 0;
-      if (qty > 0) await db.rpc("adjust_stock", { p_variant_id: v.id, p_delta: qty, p_note: "Stock inicial", p_user_id: user.id });
+      if (qty > 0) await db.rpc("adjust_stock", { p_variant_id: v.id, p_delta: qty, p_note: "Stock inicial", p_user_id: user.id, p_branch_id: d.stockBranchId });
     }
   }
   refresh(d.id);

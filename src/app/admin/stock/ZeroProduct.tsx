@@ -6,8 +6,8 @@ import { STOCK_REASONS, needsNote } from "@/lib/stock";
 import { inputClass } from "@/components/admin/ui";
 import { zeroProductStockAction, type StockState } from "./actions";
 
-/** "Vaciar stock" for one product: an inline confirm with a shared reason, so the whole model goes to 0 in one step. */
-export function ZeroProduct({ productId, name, sizes, units }: { productId: string; name: string; sizes: number; units: number }) {
+/** "Vaciar stock" for one product in one branch: an inline confirm with a shared reason, so the whole model goes to 0 there in one step. */
+export function ZeroProduct({ productId, branchId, branchName, name, sizes, units }: { productId: string; branchId: string; branchName: string; name: string; sizes: number; units: number }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("Pérdida");
   const [note, setNote] = useState("");
@@ -30,7 +30,7 @@ export function ZeroProduct({ productId, name, sizes, units }: { productId: stri
           disabled={units === 0}
           className="inline-flex items-center gap-1 text-sm text-tinta-2 transition-colors hover:text-error disabled:pointer-events-none disabled:opacity-40"
         >
-          <PackageX size={14} aria-hidden /> Vaciar stock
+          <PackageX size={14} aria-hidden /> Vaciar en {branchName}
         </button>
         {state?.message && (
           <p role="status" className="basis-full rounded-md bg-ok-suave px-3 py-2 text-sm text-ok">
@@ -52,9 +52,10 @@ export function ZeroProduct({ productId, name, sizes, units }: { productId: stri
       className="mt-2 basis-full space-y-3 rounded-md border border-error/30 bg-error-suave/40 p-4"
     >
       <input type="hidden" name="productId" value={productId} />
+      <input type="hidden" name="branchId" value={branchId} />
       <input type="hidden" name="reason" value={reason} />
       <p className="text-sm">
-        Vas a dejar en <strong>0</strong> los <strong>{sizes} talles</strong> con stock de {name} ({units} prendas). Cada talle queda registrado en su historial.
+        Vas a dejar en <strong>0</strong> los <strong>{sizes} talles</strong> con stock de {name} en <strong>{branchName}</strong> ({units} prendas). Cada talle queda registrado en su historial.
       </p>
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">Motivo</legend>

@@ -8,6 +8,7 @@ import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sortSizes } from "@/lib/sizes";
 import { PageHeader } from "@/components/admin/ui";
+import { getBranches } from "@/lib/branches";
 import { ProductEditor, type EditorProduct } from "./ProductEditor";
 
 export const metadata: Metadata = { title: "Producto" };
@@ -19,9 +20,10 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
   const isNew = id === "nuevo";
   if (!isNew && !z.uuid().safeParse(id).success) notFound();
   const db = supabaseAdmin();
-  const [{ data: categories }, productRes] = await Promise.all([
+  const [{ data: categories }, productRes, branches] = await Promise.all([
     db.from("categories").select("id, name").order("sort"),
     isNew ? Promise.resolve({ data: null }) : db.from("products").select("*, variants(id, color, size, stock)").eq("id", id).maybeSingle(),
+    getBranches(),
   ]);
   if (!isNew && !productRes.data) notFound();
   const row = productRes.data as (Omit<EditorProduct, "isNew"> & { slug: string }) | null;
@@ -38,6 +40,7 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
         category_id: null,
         price_retail: null,
         price_wholesale: null,
+        cost: null,
         featured: false,
         active: true,
         images: [],
@@ -60,7 +63,7 @@ export default async function ProductoAdminPage({ params, searchParams }: PagePr
           ) : undefined
         }
       />
-      <ProductEditor key={version} product={product} categories={categories ?? []} created={sp.creado === "1"} />
+      <ProductEditor key={version} product={product} categories={categories ?? []} created={sp.creado === "1"} branches={branches.filter((b) => b.active)} />
     </div>
   );
 }

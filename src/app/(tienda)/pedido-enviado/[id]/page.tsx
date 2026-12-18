@@ -16,7 +16,7 @@ export default async function PedidoEnviado({ params }: PageProps<"/pedido-envia
   // Order id is an unguessable uuid handed only to the buyer who placed it.
   const { data: order } = await supabaseAdmin()
     .from("orders")
-    .select("number, price_type, subtotal, delivery_method, notes, origin, customers(name), order_items(product_name, color, size, quantity, unit_price)")
+    .select("number, price_type, subtotal, delivery_method, notes, origin, contact_name, order_items(product_name, color, size, quantity, unit_price)")
     .eq("id", id)
     .eq("origin", "web")
     .maybeSingle();
@@ -28,7 +28,7 @@ export default async function PedidoEnviado({ params }: PageProps<"/pedido-envia
     subtotal: number;
     delivery_method: "retiro" | "envio";
     notes: string | null;
-    customers: { name: string } | null;
+    contact_name: string | null;
     order_items: { product_name: string; color: string; size: string; quantity: number; unit_price: number }[];
   };
   const url = settings.whatsapp_number
@@ -36,7 +36,8 @@ export default async function PedidoEnviado({ params }: PageProps<"/pedido-envia
         settings.whatsapp_number,
         buildOrderMessage({
           number: o.number,
-          customerName: o.customers?.name ?? "",
+          // What the buyer typed: the saved customer for that phone may be someone else.
+          customerName: o.contact_name ?? "",
           priceType: o.price_type,
           items: o.order_items.map((i) => ({ productName: i.product_name, color: i.color, size: i.size, quantity: i.quantity, unitPrice: i.unit_price })),
           subtotal: o.subtotal,

@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { createDb, asService } from "./harness";
+import { createDb, asService, seedBranchStock } from "./harness";
 
 let db: PGlite;
 let variant: string; // stock 20, retail 10000
+let branch: string;
 const SELLER = "11111111-1111-4111-8111-111111111111";
 
 beforeEach(async () => {
@@ -12,13 +13,14 @@ beforeEach(async () => {
   await db.query("insert into auth.users (id, email) values ($1, 'lucia@alba.test')", [SELLER]);
   await db.query("insert into admins (user_id, name, role) values ($1, 'Lucía', 'vendedor')", [SELLER]);
   variant = (await db.query<{ id: string }>("insert into variants (product_id, color, size, stock) values ($1, 'Negro', 'M', 20) returning id", [p.rows[0].id])).rows[0].id;
+  branch = await seedBranchStock(db);
 });
 
 function sale(kind: string, value: number, quantity = 2, seller: string | null = SELLER) {
   return asService(db, (tx) =>
     tx.query<{ r: { order_id: string; subtotal: number; discount: number; total: number } }>(
-      "select place_local_sale($1::jsonb, null, null, 'minorista', 'efectivo', $2, $3, $4) as r",
-      [JSON.stringify([{ variant_id: variant, quantity }]), kind, value, seller],
+      "select place_local_sale($1::jsonb, null, null, 'minorista', 'efectivo', $2, $3, $4, $5) as r",
+      [JSON.stringify([{ variant_id: variant, quantity }]), kind, value, seller, branch],
     ),
   ).then((res) => res.rows[0].r);
 }

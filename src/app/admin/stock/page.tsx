@@ -9,16 +9,26 @@ import { sortSizes } from "@/lib/catalog";
 import { formatDateTimeAR } from "@/lib/dates";
 import { staffNames } from "@/lib/staff";
 import { PageHeader, panelBox } from "@/components/admin/ui";
-import { StockAdjust } from "./StockAdjust";
+import { getBranches } from "@/lib/branches";
+import { StockAdjust, type ShelfBranch } from "./StockAdjust";
+import { StockTransfer } from "./StockTransfer";
 import { StockFilters, type StockFilter } from "./StockFilters";
 import { ZeroProduct } from "./ZeroProduct";
 
 export const metadata: Metadata = { title: "Stock" };
 
 type Row = { id: string; color: string; size: string; sku: string | null; stock: number; products: { id: string; name: string; active: boolean } };
-type Movement = { id: string; delta: number; reason: string; note: string | null; created_at: string; user_id: string | null; orders: { number: number; seller_id: string | null } | null };
+type Movement = { id: string; delta: number; reason: string; note: string | null; created_at: string; user_id: string | null; branch_id: string | null; orders: { number: number; seller_id: string | null } | null; purchases: { suppliers: { name: string } } | null };
 
-const REASON: Record<string, string> = { pedido: "Pedido web", venta_local: "Venta local", cancelacion: "Cancelación", ajuste: "Ajuste" };
+const REASON: Record<string, string> = {
+  pedido: "Pedido web (reserva)",
+  venta_local: "Venta local",
+  cancelacion: "Cancelación",
+  ajuste: "Ajuste",
+  compra: "Compra",
+  traspaso: "Traspaso",
+  asignacion: "Pedido web preparado",
+};
 
 export default async function StockPage({ searchParams }: PageProps<"/admin/stock">) {
   await requireStaff();
@@ -28,16 +38,27 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
   const filter: StockFilter = sp.f === "agotado" ? "agotado" : sp.f === "poco" || sp.bajo === "1" ? "poco" : "todo";
   const selectedId = typeof sp.v === "string" && z.uuid().safeParse(sp.v).success ? sp.v : null;
   const db = supabaseAdmin();
-  const settings = await getSettings();
+  const [settings, branches, { data: shelves }] = await Promise.all([
+    getSettings(),
+    getBranches(),
+    // shortcut: every branch × variant row in one query (1000-row cap, like the variants below); page it past that.
+    db.from("branch_stock").select("branch_id, variant_id, stock").gt("stock", 0),
+  ]);
   const low = settings.low_stock_threshold;
+  const branch = branches.find((b) => b.id === sp.s) ?? null;
+  const onShelf = new Map<string, Map<string, number>>();
+  for (const r of shelves ?? []) onShelf.set(r.variant_id, (onShelf.get(r.variant_id) ?? new Map()).set(r.branch_id, r.stock));
+  const physical = (variantId: string) => [...(onShelf.get(variantId)?.values() ?? [])].reduce((n, s) => n + s, 0);
+  // Grid number: that branch's shelf, or every branch's together.
+  const shown = (variantId: string) => (branch ? (onShelf.get(variantId)?.get(branch.id) ?? 0) : physical(variantId));
   const [{ data }, history] = await Promise.all([
     db.from("variants").select("id, color, size, sku, stock, products!inner(id, name, active)"),
     selectedId
-      ? db.from("stock_movements").select("id, delta, reason, note, created_at, user_id, orders(number, seller_id)").eq("variant_id", selectedId).order("created_at", { ascending: false }).limit(15)
+      ? db.from("stock_movements").select("id, delta, reason, note, created_at, user_id, branch_id, orders(number, seller_id), purchases(suppliers(name))").eq("variant_id", selectedId).order("created_at", { ascending: false }).limit(15)
       : Promise.resolve({ data: null }),
   ]);
   // shortcut: loads all variants (Supabase caps a query at 1000 rows) and filters in memory; move filtering to SQL past ~1000 variants.
-  const all = (data ?? []) as unknown as Row[];
+  const all = ((data ?? []) as unknown as Row[]).map((v) => ({ ...v, available: v.stock, stock: shown(v.id) }));
   const needle = q.toLowerCase();
   const matchesText = (v: Row) => !needle || [v.products.name, v.color, v.sku ?? ""].some((s) => s.toLowerCase().includes(needle));
   const matchesFilter = (v: Row, f: StockFilter) => (f === "agotado" ? v.stock === 0 : f === "poco" ? v.stock <= low : true);
@@ -61,10 +82,15 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
   );
   const selected = selectedId ? all.find((v) => v.id === selectedId) : undefined;
   const units = all.reduce((n, v) => n + v.stock, 0);
+  const branchName = new Map(branches.map((b) => [b.id, b.name]));
+  // Panel: active branches, plus a closed one only while it still holds units of this variant.
+  const shelfOf = (variantId: string): ShelfBranch[] =>
+    branches.filter((b) => b.active || (onShelf.get(variantId)?.get(b.id) ?? 0) > 0).map((b) => ({ id: b.id, name: b.name, stock: onShelf.get(variantId)?.get(b.id) ?? 0 }));
   const href = (v?: string) => {
     const p = new URLSearchParams();
     if (q) p.set("q", q);
     if (filter !== "todo") p.set("f", filter);
+    if (branch) p.set("s", branch.id);
     if (v) p.set("v", v);
     const s = p.toString();
     return s ? `/admin/stock?${s}` : "/admin/stock";
@@ -77,11 +103,11 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
         title="Stock"
         sub={
           <>
-            {units.toLocaleString("es-AR")} prendas en total · {groups.size} productos
+            {units.toLocaleString("es-AR")} prendas {branch ? `en ${branch.name}` : "en total"} · {groups.size} productos
           </>
         }
       />
-      <StockFilters q={q} filter={filter} counts={counts} low={low} />
+      <StockFilters q={q} filter={filter} counts={counts} low={low} branches={branches.filter((b) => b.active)} branch={branch?.id ?? null} />
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
@@ -105,7 +131,7 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
                   <Link href={`/admin/productos/${p.id}`} className="inline-flex items-center gap-1 text-tinta-2 hover:text-tinta">
                     <Pencil size={14} aria-hidden /> Editar
                   </Link>
-                  <ZeroProduct productId={p.id} name={p.name} sizes={vs.filter((v) => v.stock > 0).length} units={total} />
+                  {branch && <ZeroProduct productId={p.id} branchId={branch.id} branchName={branch.name} name={p.name} sizes={vs.filter((v) => v.stock > 0).length} units={total} />}
                 </header>
                 <div className="overflow-x-auto">
                   <table className="text-sm">
@@ -170,7 +196,29 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
                   <X size={18} aria-hidden />
                 </Link>
               </div>
-              <StockAdjust key={selected.id} variantId={selected.id} stock={selected.stock} low={low} />
+              <section aria-labelledby="por-sucursal" className="space-y-2">
+                <h3 id="por-sucursal" className="text-sm font-semibold">Por sucursal</h3>
+                <ul className="divide-y divide-linea rounded-md border border-linea text-sm">
+                  {shelfOf(selected.id).map((b) => (
+                    <li key={b.id} className={`flex justify-between px-3 py-2 ${b.id === branch?.id ? "font-semibold" : ""}`}>
+                      <span>{b.name}</span>
+                      <span className="tabular-nums">{b.stock}</span>
+                    </li>
+                  ))}
+                </ul>
+                {physical(selected.id) > selected.available && (
+                  <p className="text-xs text-tinta-2">
+                    {physical(selected.id) - selected.available} reservadas por pedidos web sin sucursal asignada · {selected.available} disponibles para vender.
+                  </p>
+                )}
+              </section>
+              <StockAdjust key={selected.id} variantId={selected.id} branches={shelfOf(selected.id).filter((b) => branches.find((x) => x.id === b.id)?.active)} initialBranch={branch?.id ?? shelfOf(selected.id).find((b) => b.stock > 0)?.id ?? branches[0].id} low={low} />
+              {branches.filter((b) => b.active).length > 1 && (
+                <section aria-labelledby="traspaso" className="space-y-3 border-t border-linea pt-5">
+                  <h3 id="traspaso" className="text-sm font-semibold">Pasar a otra sucursal</h3>
+                  <StockTransfer key={selected.id} variantId={selected.id} branches={shelfOf(selected.id)} />
+                </section>
+              )}
               <section aria-labelledby="movimientos" className="border-t border-linea pt-5">
                 <h3 id="movimientos" className="mb-2 text-sm font-semibold">
                   Últimos movimientos
@@ -184,6 +232,8 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
                           <span className="block">
                             {m.reason === "ajuste" && m.note ? m.note : REASON[m.reason]}
                             {m.orders && ` #${m.orders.number}`}
+                            {m.purchases && ` · ${m.purchases.suppliers.name}`}
+                            {m.branch_id && branchName.get(m.branch_id) && <span className="text-tinta-2"> · {branchName.get(m.branch_id)}</span>}
                           </span>
                           <span className="block text-xs text-tinta-2">
                             {formatDateTimeAR(m.created_at)}

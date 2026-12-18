@@ -9,6 +9,7 @@ import { sortSizes } from "@/lib/sizes";
 import { formatARS } from "@/lib/format";
 import { inputClass } from "@/components/admin/ui";
 import { posSaleAction } from "./actions";
+import { NewCustomer } from "./NewCustomer";
 
 export type PosVariant = Omit<CartLine, "quantity"> & { sku: string | null; stock: number };
 export type PosCustomer = { id: string; name: string; phone: string };
@@ -19,8 +20,6 @@ type Line = PosVariant & { quantity: number };
 const PAYMENTS = [
   ["efectivo", "Efectivo"],
   ["transferencia", "Transferencia"],
-  ["tarjeta", "Tarjeta"],
-  ["otro", "Otro"],
 ] as const;
 
 const segment = (on: boolean) =>
@@ -38,7 +37,19 @@ function groupProducts(variants: PosVariant[]): Product[] {
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
 }
 
-export function Pos({ variants, customers, lowStock }: { variants: PosVariant[]; customers: PosCustomer[]; lowStock: number }) {
+export function Pos({
+  variants,
+  customers,
+  lowStock,
+  branchName,
+  sellerName,
+}: {
+  variants: PosVariant[];
+  customers: PosCustomer[];
+  lowStock: number;
+  branchName: string;
+  sellerName: string;
+}) {
   const router = useRouter();
   const products = groupProducts(variants);
   const [search, setSearch] = useState("");
@@ -50,6 +61,7 @@ export function Pos({ variants, customers, lowStock }: { variants: PosVariant[];
   const [discountRaw, setDiscountRaw] = useState("");
   const [customerQuery, setCustomerQuery] = useState("");
   const [customerId, setCustomerId] = useState<string | undefined>();
+  const [customerNote, setCustomerNote] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -91,11 +103,12 @@ export function Pos({ variants, customers, lowStock }: { variants: PosVariant[];
         discount: discount ? { kind: discountKind, value: Number(discountRaw.replace(",", ".")) } : undefined,
       });
       if (!res.ok) return setResult({ ok: false, text: res.error });
-      setResult({ ok: true, text: `Venta #${res.number} registrada · ${formatARS(res.total)}` });
+      setResult({ ok: true, text: `Venta #${res.number} · ${formatARS(res.total)} · ${branchName} · ${sellerName}` });
       setTicket([]);
       setDiscountRaw("");
       setCustomerId(undefined);
       setCustomerQuery("");
+      setCustomerNote(null);
       setNotes("");
       setOpenId(null);
       setSearch("");
@@ -300,7 +313,7 @@ export function Pos({ variants, customers, lowStock }: { variants: PosVariant[];
 
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Medio de pago</legend>
-          <div role="radiogroup" aria-label="Medio de pago" className="grid grid-cols-2 gap-1 rounded-lg bg-niebla p-1 sm:grid-cols-4 lg:grid-cols-2">
+          <div role="radiogroup" aria-label="Medio de pago" className="grid grid-cols-2 gap-1 rounded-lg bg-niebla p-1">
             {PAYMENTS.map(([k, label]) => (
               <button key={k} type="button" role="radio" aria-checked={payment === k} onClick={() => setPayment(k)} className={segment(payment === k)}>
                 {label}
@@ -310,21 +323,39 @@ export function Pos({ variants, customers, lowStock }: { variants: PosVariant[];
         </fieldset>
 
         <div className="relative">
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium">
+          <div className="mb-1.5 flex items-baseline justify-between gap-3">
+            <label htmlFor="pos-cliente" className="text-sm font-medium">
               Cliente <span className="font-normal text-tinta-2">(opcional)</span>
-            </span>
+            </label>
+            <NewCustomer
+              query={customerId ? "" : customerQuery}
+              onCreated={(c, existed) => {
+                setCustomerId(c.id);
+                setCustomerQuery(`${c.name} (${c.phone})`);
+                setCustomerNote(existed ? `Ese teléfono ya era de ${c.name}: quedó elegida esa ficha.` : `Se dio de alta a ${c.name}.`);
+                router.refresh();
+              }}
+            />
+          </div>
+          <label className="block">
             <input
+              id="pos-cliente"
               value={customerQuery}
               onChange={(e) => {
                 setCustomerQuery(e.target.value);
                 setCustomerId(undefined);
+                setCustomerNote(null);
               }}
               placeholder="Nombre o teléfono"
               className={inputClass}
             />
           </label>
-          {customerId && <Check size={16} aria-label="Cliente elegido" className="absolute right-3 top-[2.6rem] text-ok" />}
+          {customerId && <Check size={16} aria-label="Cliente elegido" className="absolute right-3 top-[2.45rem] text-ok" />}
+          {customerNote && (
+            <p role="status" className="mt-1.5 text-xs text-hoja">
+              {customerNote}
+            </p>
+          )}
           {customerMatches.length > 0 && (
             <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-borde bg-white text-sm">
               {customerMatches.map((c) => (

@@ -14,6 +14,10 @@ export function orderErrorMessage(err: { message: string }, names: Record<string
       return "Tu usuario no está habilitado para vender. Pedile acceso a la dueña.";
     case "DESCUENTO_INVALIDO":
       return "El descuento no puede superar el total del ticket";
+    case "SUCURSAL_INVALIDA":
+      return "La sucursal de este mostrador está cerrada. Elegí otra arriba.";
+    case "MEDIO_INVALIDO":
+      return "El medio de pago tiene que ser efectivo o transferencia";
     case "CLIENTE_REQUERIDO":
       return "Completá tu nombre y un teléfono válido";
     default:

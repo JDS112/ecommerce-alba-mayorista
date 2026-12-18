@@ -8,7 +8,21 @@ import { inputClass } from "@/components/admin/ui";
 export type StockFilter = "todo" | "poco" | "agotado";
 
 /** Live search plus Todo / Poco stock / Agotado tabs; both live in the URL so the server filters. */
-export function StockFilters({ q, filter, counts, low }: { q: string; filter: StockFilter; counts: Record<StockFilter, number>; low: number }) {
+export function StockFilters({
+  q,
+  filter,
+  counts,
+  low,
+  branches,
+  branch,
+}: {
+  q: string;
+  filter: StockFilter;
+  counts: Record<StockFilter, number>;
+  low: number;
+  branches: { id: string; name: string }[];
+  branch: string | null;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -45,7 +59,8 @@ export function StockFilters({ q, filter, counts, low }: { q: string; filter: St
 
   return (
     <div className="space-y-3" role="search">
-      <label className="relative block max-w-md">
+      <div className="flex flex-wrap items-center gap-3">
+      <label className="relative block w-full max-w-md">
         <span className="sr-only">Buscar en stock</span>
         <Search size={18} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tinta-2" />
         <input
@@ -65,6 +80,20 @@ export function StockFilters({ q, filter, counts, low }: { q: string; filter: St
           )
         )}
       </label>
+      {branches.length > 1 && (
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-tinta-2">Sucursal</span>
+          <select value={branch ?? ""} onChange={(e) => go({ s: e.target.value, v: "" })} className="h-11 rounded-lg border border-borde bg-white px-3 font-medium hover:border-tinta-2">
+            <option value="">Todas</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      </div>
       <nav aria-label="Filtrar por stock" className="flex gap-6 border-b border-linea">
         {tabs.map((t) => {
           const active = t.value === filter;

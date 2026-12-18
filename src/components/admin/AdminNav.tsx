@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Boxes, CalendarDays, ClipboardList, Images, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Settings, Shirt, Store, UserCog, Users } from "lucide-react";
+import { ArrowUpRight, Boxes, CalendarDays, ClipboardList, Images, LayoutDashboard, LogOut, PanelLeftClose, PanelLeftOpen, Settings, Shirt, Store, Truck, UserCog, Users } from "lucide-react";
 import { adminSignOutAction } from "@/app/admin/actions";
 
 const NAV = [
@@ -13,6 +13,7 @@ const NAV = [
   { href: "/admin/pos", label: "Punto de venta", icon: Store },
   { href: "/admin/productos", label: "Productos", icon: Shirt, owner: true },
   { href: "/admin/stock", label: "Stock", icon: Boxes, badge: "stock" },
+  { href: "/admin/compras", label: "Compras", icon: Truck, owner: true },
   { href: "/admin/imagenes", label: "Imágenes", icon: Images, owner: true },
   { href: "/admin/clientes", label: "Clientes", icon: Users },
   { href: "/admin/empleados", label: "Empleados", icon: UserCog, owner: true },

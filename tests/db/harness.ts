@@ -56,3 +56,10 @@ export async function asService<T>(db: PGlite, fn: (tx: Pick<PGlite, "query">) =
     return fn(tx);
   });
 }
+
+/** Puts every variant's current stock in the "Principal" branch (0015) and returns that branch's id. */
+export async function seedBranchStock(db: Pick<PGlite, "query">): Promise<string> {
+  const { rows } = await db.query<{ id: string }>("select id from branches where name = 'Principal'");
+  await db.query("insert into branch_stock (branch_id, variant_id, stock) select $1, id, stock from variants on conflict (branch_id, variant_id) do update set stock = excluded.stock", [rows[0].id]);
+  return rows[0].id;
+}
