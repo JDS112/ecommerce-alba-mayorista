@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { STOCK_REASONS, needsNote, stockDelta, type StockMode } from "@/lib/stock";
 import { inputClass } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 import { adjustStockAction, type StockState } from "./actions";
 
 const MODES: { value: StockMode; label: string; hint: string }[] = [
@@ -52,20 +53,14 @@ export function StockAdjust({ variantId, branches, initialBranch, low }: { varia
       {branches.length > 1 && (
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">Sucursal</span>
-          <select
+          <Select
             value={branchId}
-            onChange={(e) => {
-              setBranchId(e.target.value);
-              if (mode === "count") setQty(branches.find((b) => b.id === e.target.value)?.stock ?? 0);
+            onChange={(v) => {
+              setBranchId(v);
+              if (mode === "count") setQty(branches.find((b) => b.id === v)?.stock ?? 0);
             }}
-            className={inputClass}
-          >
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name} · hay {b.stock}
-              </option>
-            ))}
-          </select>
+            options={branches.map((b) => ({ value: b.id, label: `${b.name} · hay ${b.stock}` }))}
+          />
         </label>
       )}
       <div role="radiogroup" aria-label="Tipo de movimiento" className="grid grid-cols-3 gap-1 rounded-md bg-niebla p-1">

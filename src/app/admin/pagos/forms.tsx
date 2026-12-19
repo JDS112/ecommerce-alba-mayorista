@@ -5,28 +5,21 @@ import { Trash2 } from "lucide-react";
 import { formatARS } from "@/lib/format";
 import { formatDateTimeAR } from "@/lib/dates";
 import { METHOD_LABEL, PAYMENT_METHODS } from "@/lib/ledger";
-import { Feedback, inputClass, secondaryButton } from "@/components/admin/ui";
+import { Feedback, inputClass, primaryButton } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 import { deletePaymentAction, registerPaymentAction, type PaymentState } from "./actions";
 
-/** Amount, method and note; `suggested` prefills what is still owed. */
-export function PaymentForm({ orderId, customerId, suggested, label = "Registrar pago" }: { orderId?: string; customerId?: string; suggested?: number; label?: string }) {
+/** Charges everything the order still owes in one payment: there is no partial amount to type. */
+export function PaymentForm({ orderId, due }: { orderId: string; due: number }) {
   const [state, action, pending] = useActionState(registerPaymentAction, undefined);
   return (
     <form action={action} className="space-y-2">
-      {orderId && <input type="hidden" name="orderId" value={orderId} />}
-      {customerId && <input type="hidden" name="customerId" value={customerId} />}
+      <input type="hidden" name="orderId" value={orderId} />
+      <input type="hidden" name="amount" value={due} />
       <div className="flex flex-wrap items-end gap-2">
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Monto ($)</span>
-          <input name="amount" type="number" inputMode="numeric" required min={1} step={1} defaultValue={suggested && suggested > 0 ? suggested : ""} className={`${inputClass} w-36`} />
-        </label>
-        <label className="block">
           <span className="mb-1 block text-sm font-medium">Medio</span>
-          <select name="method" defaultValue="efectivo" className={inputClass}>
-            {PAYMENT_METHODS.map(([k, l]) => (
-              <option key={k} value={k}>{l}</option>
-            ))}
-          </select>
+          <Select name="method" defaultValue="efectivo" options={PAYMENT_METHODS.map(([value, label]) => ({ value, label }))} />
         </label>
         <label className="block min-w-40 flex-1">
           <span className="mb-1 block text-sm font-medium">
@@ -34,8 +27,8 @@ export function PaymentForm({ orderId, customerId, suggested, label = "Registrar
           </span>
           <input name="note" maxLength={200} className={inputClass} />
         </label>
-        <button disabled={pending} className={secondaryButton}>
-          {pending ? "Guardando…" : label}
+        <button disabled={pending} className={primaryButton}>
+          {pending ? "Cobrando…" : `Cobrar ${formatARS(due)}`}
         </button>
       </div>
       <Feedback state={state} />

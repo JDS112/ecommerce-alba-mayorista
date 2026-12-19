@@ -3,8 +3,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { formatARS } from "@/lib/format";
-import { inputClass } from "@/components/admin/ui";
-import { balanceOf } from "@/lib/ledger";
+import { PageHeader, Pagination } from "@/components/admin/ui";
+import { lastPage, pageParam, pageSlice } from "@/lib/paging";
+import { LiveSearch } from "@/components/admin/LiveSearch";
 
 export const metadata: Metadata = { title: "Clientes" };
 
@@ -16,7 +17,6 @@ type Row = {
   type: string;
   auth_user_id: string | null;
   orders: { status: string; total: number }[];
-  payments: { amount: number }[];
 };
 
 export default async function ClientesPage({ searchParams }: PageProps<"/admin/clientes">) {
@@ -25,32 +25,24 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const { data } = await supabaseAdmin()
     .from("customers")
-    .select("id, name, phone, city, type, auth_user_id, orders(status, total), payments(amount)")
+    .select("id, name, phone, city, type, auth_user_id, orders(status, total)")
     .order("created_at", { ascending: false });
   // shortcut: in-memory search over up to 1000 customers (Supabase row cap); move to SQL when the list grows.
   const digits = q.replace(/\D/g, "");
-  const debtors = sp.deuda === "1";
-  const rows = ((data ?? []) as unknown as Row[])
-    .map((c) => ({ ...c, balance: balanceOf(c.orders, c.payments) }))
-    .filter((c) => (!q || c.name.toLowerCase().includes(q) || (digits && c.phone.includes(digits))) && (!debtors || c.balance > 0));
-  const owed = rows.reduce((n, c) => n + Math.max(0, c.balance), 0);
+  const rows = ((data ?? []) as unknown as Row[]).filter((c) => !q || c.name.toLowerCase().includes(q) || (digits && c.phone.includes(digits)));
+  const page = Math.min(pageParam(sp.p), lastPage(rows.length));
   const perPhone = new Map<string, number>();
   for (const c of (data ?? []) as unknown as Row[]) perPhone.set(c.phone, (perPhone.get(c.phone) ?? 0) + 1);
 
   return (
     <div className="space-y-6">
-      <h1 className="text-[28px] font-bold tracking-tight">Clientes</h1>
-      <form action="/admin/clientes" className="flex gap-2">
-        <input name="q" defaultValue={q} placeholder="Buscar por nombre o teléfono" aria-label="Buscar" className={`${inputClass} max-w-xs`} />
-        {debtors && <input type="hidden" name="deuda" value="1" />}
-        <button className="rounded-full bg-noche px-4 py-2 text-sm text-white">Buscar</button>
-      </form>
-      <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
-        <Link href={debtors ? (q ? `/admin/clientes?q=${encodeURIComponent(q)}` : "/admin/clientes") : `/admin/clientes?deuda=1${q ? `&q=${encodeURIComponent(q)}` : ""}`} className="font-medium underline">
-          {debtors ? "Ver todos" : "Ver solo los que deben"}
-        </Link>
-        {debtors && <span className="text-tinta-2">Deuda total: <strong className="text-error tabular-nums">{formatARS(owed)}</strong></span>}
-      </p>
+      <PageHeader title="Clientes" sub={`${data?.length ?? 0} ${data?.length === 1 ? "cliente" : "clientes"}`} />
+      <LiveSearch label="Buscar clientes" placeholder="Buscar por nombre o teléfono" />
+      {q && (
+        <p className="text-sm text-tinta-2 tabular-nums" aria-live="polite">
+          {rows.length} {rows.length === 1 ? "cliente coincide" : "clientes coinciden"}
+        </p>
+      )}
       <div className="overflow-x-auto rounded-2xl bg-white">
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-linea text-tinta-2">
@@ -62,11 +54,10 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
               <th className="p-3">Cuenta</th>
               <th className="p-3">Pedidos</th>
               <th className="p-3 text-right">Total comprado</th>
-              <th className="p-3 text-right">Saldo</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-linea">
-            {rows.map((c) => {
+            {pageSlice(rows, page).map((c) => {
               const valid = c.orders.filter((o) => o.status !== "cancelado");
               return (
                 <tr key={c.id}>
@@ -85,10 +76,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
                   <td className="p-3 capitalize">{c.type}</td>
                   <td className="p-3">{c.auth_user_id ? "Sí" : "—"}</td>
                   <td className="p-3">{valid.length}</td>
-                  <td className="p-3 text-right">{formatARS(valid.reduce((n, o) => n + o.total, 0))}</td>
-                  <td className={`p-3 text-right tabular-nums ${c.balance > 0 ? "font-semibold text-error" : "text-tinta-2"}`}>
-                    {c.balance > 0 ? formatARS(c.balance) : c.balance < 0 ? `${formatARS(-c.balance)} a favor` : "—"}
-                  </td>
+                  <td className="p-3 text-right tabular-nums">{formatARS(valid.reduce((n, o) => n + o.total, 0))}</td>
                 </tr>
               );
             })}
@@ -96,6 +84,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/admin/c
         </table>
         {rows.length === 0 && <p className="p-6 text-center text-tinta-2">No hay clientes.</p>}
       </div>
+      <Pagination path="/admin/clientes" params={sp} page={page} total={rows.length} />
     </div>
   );
 }

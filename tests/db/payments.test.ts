@@ -35,7 +35,7 @@ const pay = (orderId: string | null, amount: number, customerId: string | null =
 const paid = async (orderId: string) =>
   (await db.query<{ n: number }>("select coalesce(sum(amount), 0)::int as n from payments where order_id = $1", [orderId])).rows[0].n;
 
-describe("cuenta corriente", () => {
+describe("cobros: nadie queda debiendo", () => {
   it("a counter sale is always paid in full: no selling on account", async () => {
     const cash = await sale("efectivo", false);
     expect(await paid(cash.order_id)).toBe(10000);
@@ -45,24 +45,75 @@ describe("cuenta corriente", () => {
     await expect(sale("tarjeta")).rejects.toThrow("MEDIO_INVALIDO");
   });
 
-  it("partial payments add up and mark a confirmed order as paid when covered", async () => {
-    const id = (await db.query<{ id: string }>("insert into orders (origin, status, customer_id, price_type, subtotal) values ('web', 'confirmado', $1, 'mayorista', 9000) returning id", [customer])).rows[0].id;
-    await pay(id, 4000);
-    expect((await db.query("select status from orders where id = $1", [id])).rows).toEqual([{ status: "confirmado" }]);
-    await pay(id, 5000);
-    expect((await db.query("select status from orders where id = $1", [id])).rows).toEqual([{ status: "pagado" }]);
-    const c = await db.query("select customer_id from payments where order_id = $1", [id]);
-    expect(c.rows).toEqual([{ customer_id: customer }, { customer_id: customer }]);
+  const webOrder = async (status = "confirmado", subtotal = 9000) =>
+    (await db.query<{ id: string }>("insert into orders (origin, status, customer_id, price_type, subtotal) values ('web', $1, $2, 'mayorista', $3) returning id", [status, customer, subtotal])).rows[0].id;
+  const statusOf = async (id: string) => (await db.query<{ status: string }>("select status from orders where id = $1", [id])).rows[0].status;
+  const setStatus = (id: string, s: string) => asService(db, (tx) => tx.query("update orders set status = $2 where id = $1", [id, s]));
+
+  it("an order is paid in one payment of its full total, which marks it paid", async () => {
+    const id = await webOrder();
+    await expect(pay(id, 4000)).rejects.toThrow("MONTO_INCOMPLETO");
+    await expect(pay(id, 9001)).rejects.toThrow("MONTO_INCOMPLETO");
+    expect(await paid(id)).toBe(0);
+    await pay(id, 9000);
+    expect(await statusOf(id)).toBe("pagado");
+    expect((await db.query("select customer_id from payments where order_id = $1", [id])).rows).toEqual([{ customer_id: customer }]);
+    await expect(pay(id, 1)).rejects.toThrow("PEDIDO_PAGADO");
   });
 
-  it("takes payments on account, and refuses bad ones", async () => {
-    await pay(null, 3000, customer);
-    expect((await db.query("select order_id, amount from payments")).rows).toEqual([{ order_id: null, amount: 3000 }]);
-    await expect(pay(null, 0, customer)).rejects.toThrow("MONTO_INVALIDO");
-    await expect(asService(db, (tx) => tx.query("select register_payment(null, $1, 100, 'tarjeta', null, $2)", [customer, SELLER]))).rejects.toThrow("MEDIO_INVALIDO");
-    await expect(pay(null, 10, "00000000-0000-0000-0000-000000000000")).rejects.toThrow("CLIENTE_INEXISTENTE");
-    const cancelled = (await db.query<{ id: string }>("insert into orders (origin, status, customer_id, price_type, subtotal) values ('web', 'cancelado', $1, 'minorista', 100) returning id", [customer])).rows[0].id;
-    await expect(pay(cancelled, 100)).rejects.toThrow("PEDIDO_CANCELADO");
+  it("refuses payments on account and bad ones", async () => {
+    await expect(pay(null, 3000, customer)).rejects.toThrow("PEDIDO_REQUERIDO");
+    const id = await webOrder();
+    await expect(asService(db, (tx) => tx.query("select register_payment($1, null, 9000, 'tarjeta', null, $2)", [id, SELLER]))).rejects.toThrow("MEDIO_INVALIDO");
+    await expect(pay("00000000-0000-0000-0000-000000000000", 10)).rejects.toThrow("PEDIDO_INEXISTENTE");
+    await expect(pay(await webOrder("cancelado", 100), 100)).rejects.toThrow("PEDIDO_CANCELADO");
+    expect((await db.query("select count(*)::int as n from payments")).rows).toEqual([{ n: 0 }]);
+  });
+
+  it("a web order can be confirmed unpaid, but not marked paid, sent or delivered", async () => {
+    const id = await webOrder("nuevo");
+    await setStatus(id, "confirmado");
+    for (const s of ["pagado", "enviado", "entregado"]) await expect(setStatus(id, s)).rejects.toThrow("PEDIDO_IMPAGO");
+    await pay(id, 9000);
+    await setStatus(id, "enviado");
+    await setStatus(id, "entregado");
+    expect(await statusOf(id)).toBe("entregado");
+  });
+
+  it("shipping can't raise the total of a paid order", async () => {
+    const id = await webOrder();
+    await asService(db, (tx) => tx.query("update orders set shipping_cost = 500 where id = $1", [id])); // unpaid: fine
+    await pay(id, 9500);
+    await expect(asService(db, (tx) => tx.query("update orders set shipping_cost = 900 where id = $1", [id]))).rejects.toThrow("PEDIDO_IMPAGO");
+  });
+
+  it("deleting a payment reopens a paid order, and is refused once it was sent", async () => {
+    const id = await webOrder();
+    await pay(id, 9000);
+    await asService(db, (tx) => tx.query("delete from payments where order_id = $1", [id]));
+    expect(await statusOf(id)).toBe("confirmado");
+    await pay(id, 9000);
+    await setStatus(id, "enviado");
+    await expect(asService(db, (tx) => tx.query("delete from payments where order_id = $1", [id]))).rejects.toThrow("PAGO_DE_PEDIDO_ENTREGADO");
+    expect(await paid(id)).toBe(9000);
+  });
+
+  it("cancelling a counter sale voids its payment, so the customer is not left with credit", async () => {
+    const s = await sale("efectivo");
+    const other = await sale("transferencia"); // same customer, untouched
+    await asService(db, (tx) => tx.query("select cancel_order($1)", [s.order_id]));
+    expect(await paid(s.order_id)).toBe(0);
+    expect(await paid(other.order_id)).toBe(10000);
+    expect(await statusOf(s.order_id)).toBe("cancelado");
+  });
+
+  it("cancelling a paid web order, even a delivered one, voids its payment too", async () => {
+    const id = await webOrder();
+    await pay(id, 9000);
+    await setStatus(id, "entregado");
+    await asService(db, (tx) => tx.query("select cancel_order($1)", [id]));
+    expect(await paid(id)).toBe(0);
+    expect(await statusOf(id)).toBe("cancelado");
   });
 
   it("is not readable from the store", async () => {

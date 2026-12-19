@@ -6,11 +6,12 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, ImagePlus, LoaderCircle, Search, Trash2, X } from "lucide-react";
 import type { LibraryImage } from "@/lib/media";
 import { inputClass } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 import { MediaDetails, MediaTile, matches, month, monthLabel, uploadToLibrary } from "@/components/admin/media";
 import { deleteImagesAction } from "./actions";
 
 type Filter = "todas" | "en-uso" | "sin-usar";
-const selectClass = "h-10 rounded-md border border-borde bg-white px-3 text-sm";
+const selectClass = "h-10 rounded-md border border-borde bg-white px-3 text-sm hover:border-tinta-2";
 
 /** The media library screen, WordPress style: square grid, attachment details on click, bulk select to delete. */
 export function LibraryManager({ images }: { images: LibraryImage[] }) {
@@ -123,19 +124,24 @@ export function LibraryManager({ images }: { images: LibraryImage[] }) {
               {uploading ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : <ImagePlus size={16} aria-hidden />}
               {uploading ? `Subiendo ${uploading}…` : "Añadir nueva"}
             </button>
-            <select aria-label="Filtrar por uso" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className={selectClass}>
-              <option value="todas">Todas las fotos ({images.length})</option>
-              <option value="en-uso">En uso ({images.length - unusedCount})</option>
-              <option value="sin-usar">Sin usar ({unusedCount})</option>
-            </select>
-            <select aria-label="Filtrar por fecha" value={when} onChange={(e) => setWhen(e.target.value)} className={selectClass}>
-              <option value="">Todas las fechas</option>
-              {months.map((m) => (
-                <option key={m} value={m}>
-                  {monthLabel(m)}
-                </option>
-              ))}
-            </select>
+            <Select
+              aria-label="Filtrar por uso"
+              value={filter}
+              onChange={(v) => setFilter(v as Filter)}
+              className={selectClass}
+              options={[
+                { value: "todas", label: `Todas las fotos (${images.length})` },
+                { value: "en-uso", label: `En uso (${images.length - unusedCount})` },
+                { value: "sin-usar", label: `Sin usar (${unusedCount})` },
+              ]}
+            />
+            <Select
+              aria-label="Filtrar por fecha"
+              value={when}
+              onChange={setWhen}
+              className={selectClass}
+              options={[{ value: "", label: "Todas las fechas" }, ...months.map((m) => ({ value: m, label: monthLabel(m) }))]}
+            />
             <button type="button" onClick={() => setBulk(true)} disabled={!unusedCount} className="h-10 rounded-md border border-borde px-3 text-sm font-medium hover:border-tinta-2 disabled:opacity-50">
               Selección masiva
             </button>

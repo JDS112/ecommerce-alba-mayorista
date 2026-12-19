@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { inputClass } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 import { transferStockAction } from "./actions";
 import type { ShelfBranch } from "./StockAdjust";
 
@@ -21,26 +22,17 @@ export function StockTransfer({ variantId, branches }: { variantId: string; bran
       <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
         <label className="block min-w-0">
           <span className="mb-1.5 block text-sm font-medium">Desde</span>
-          <select name="from" value={from} onChange={(e) => setFrom(e.target.value)} className={inputClass}>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name} · {b.stock}
-              </option>
-            ))}
-          </select>
+          <Select name="from" value={from} onChange={setFrom} options={branches.map((b) => ({ value: b.id, label: `${b.name} · ${b.stock}` }))} />
         </label>
         <ArrowRight size={18} aria-hidden className="mb-3 text-tinta-2" />
         <label className="block min-w-0">
           <span className="mb-1.5 block text-sm font-medium">Hacia</span>
-          <select name="to" value={to} onChange={(e) => setTo(e.target.value)} className={inputClass}>
-            {branches
-              .filter((b) => b.id !== from)
-              .map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name} · {b.stock}
-                </option>
-              ))}
-          </select>
+          <Select
+            name="to"
+            value={to}
+            onChange={setTo}
+            options={branches.filter((b) => b.id !== from).map((b) => ({ value: b.id, label: `${b.name} · ${b.stock}` }))}
+          />
         </label>
       </div>
       <div className="flex items-end gap-2">

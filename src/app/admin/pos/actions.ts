@@ -8,6 +8,8 @@ import { requireStaff } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { orderErrorMessage } from "@/lib/db-errors";
 import { isValidPhone, normalizePhone } from "@/lib/phone";
+import { loadReceipt } from "@/lib/receipt-data";
+import { receiptText, receiptWhatsappUrl } from "@/lib/receipt";
 import type { PosCustomer } from "./Pos";
 
 const schema = z.object({
@@ -24,7 +26,7 @@ const schema = z.object({
 
 export type PosInput = z.input<typeof schema>;
 
-export async function posSaleAction(input: PosInput): Promise<{ ok: true; number: number; total: number } | { ok: false; error: string }> {
+export async function posSaleAction(input: PosInput): Promise<{ ok: true; number: number; total: number; ticket: { id: string; whatsapp: string } | null } | { ok: false; error: string }> {
   const { user } = await requireStaff();
   const branch = await posBranch();
   if (!branch) return { ok: false, error: "Elegí en qué sucursal está este mostrador." };
@@ -48,7 +50,10 @@ export async function posSaleAction(input: PosInput): Promise<{ ok: true; number
   revalidatePath("/admin/pos");
   revalidatePath("/admin/pedidos");
   const r = data as { number: number; total: number };
-  return { ok: true, number: r.number, total: r.total };
+  // The sale is already saved: a failed ticket lookup only hides the ticket buttons.
+  const found = await loadReceipt({ number: r.number }).catch(() => null);
+  const ticket = found ? { id: found.id, whatsapp: receiptWhatsappUrl(found.phone, receiptText(found.receipt)) } : null;
+  return { ok: true, number: r.number, total: r.total, ticket };
 }
 
 const customerSchema = z.object({
@@ -84,4 +89,26 @@ export async function setPosBranchAction(branchId: string): Promise<{ error?: st
   (await cookies()).set(POS_BRANCH_COOKIE, branch.id, { httpOnly: true, sameSite: "lax", path: "/admin", maxAge: 60 * 60 * 24 * 365 });
   revalidatePath("/admin/pos");
   return {};
+}
+
+const posTransferSchema = z.object({ variantId: z.uuid(), from: z.uuid(), qty: z.number().int().min(1).max(1000) });
+
+/** Brings units of one size from another branch to this counter's branch, so they can be sold here. Same move as Stock → Pasar. */
+export async function posTransferAction(input: z.input<typeof posTransferSchema>): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
+  const { user } = await requireStaff();
+  const branch = await posBranch();
+  if (!branch) return { ok: false, error: "Elegí en qué sucursal está este mostrador." };
+  const d = posTransferSchema.safeParse(input);
+  if (!d.success) return { ok: false, error: "Elegí de qué sucursal y una cantidad de 1 o más." };
+  if (d.data.from === branch.id) return { ok: false, error: "Esa prenda ya está en esta sucursal." };
+  const { error } = await supabaseAdmin().rpc("transfer_stock", { p_variant_id: d.data.variantId, p_from: d.data.from, p_to: branch.id, p_qty: d.data.qty, p_user_id: user.id });
+  if (error) {
+    if (error.message.includes("STOCK_SUCURSAL")) return { ok: false, error: "En esa sucursal ya no hay tantas. Cerrá y volvé a abrir para ver el stock actual." };
+    if (error.message.includes("SUCURSAL_INVALIDA")) return { ok: false, error: "Una de las sucursales está cerrada." };
+    return { ok: false, error: "No se pudo pasar. Probá de nuevo." };
+  }
+  revalidatePath("/admin/pos");
+  revalidatePath("/admin/stock");
+  revalidatePath("/admin");
+  return { ok: true, message: `${d.data.qty} ${d.data.qty === 1 ? "prenda pasó" : "prendas pasaron"} a ${branch.name}.` };
 }

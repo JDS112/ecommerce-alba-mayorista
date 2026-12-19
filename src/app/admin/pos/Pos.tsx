@@ -10,11 +10,16 @@ import { formatARS } from "@/lib/format";
 import { inputClass } from "@/components/admin/ui";
 import { posSaleAction } from "./actions";
 import { NewCustomer } from "./NewCustomer";
+import { SaleDone, type DoneSale } from "./SaleDone";
+import { PosTransfer } from "./PosTransfer";
 
-export type PosVariant = Omit<CartLine, "quantity"> & { sku: string | null; stock: number };
+export type PosVariant = Omit<CartLine, "quantity"> & { sku: string | null; stock: number; elsewhere: { branchId: string; branch: string; stock: number }[] };
 export type PosCustomer = { id: string; name: string; phone: string };
 
-type Product = { id: string; name: string; image: string | null; priceRetail: number; priceWholesale: number; stock: number; variants: PosVariant[] };
+type Product = { id: string; name: string; image: string | null; priceRetail: number; priceWholesale: number; stock: number; elsewhere: string[]; variants: PosVariant[] };
+
+/** "Galería" for one branch, "2 sucursales" for more: short enough for a size cell. */
+const whereElse = (names: string[]) => (names.length === 1 ? names[0] : `${names.length} sucursales`);
 type Line = PosVariant & { quantity: number };
 
 const PAYMENTS = [
@@ -29,8 +34,9 @@ const segment = (on: boolean) =>
 function groupProducts(variants: PosVariant[]): Product[] {
   const map = new Map<string, Product>();
   for (const v of variants) {
-    const p = map.get(v.productId) ?? { id: v.productId, name: v.productName, image: v.image, priceRetail: v.priceRetail, priceWholesale: v.priceWholesale, stock: 0, variants: [] };
+    const p = map.get(v.productId) ?? { id: v.productId, name: v.productName, image: v.image, priceRetail: v.priceRetail, priceWholesale: v.priceWholesale, stock: 0, elsewhere: [], variants: [] };
     p.stock += v.stock;
+    for (const o of v.elsewhere) if (!p.elsewhere.includes(o.branch)) p.elsewhere.push(o.branch);
     p.variants.push(v);
     map.set(v.productId, p);
   }
@@ -41,12 +47,15 @@ export function Pos({
   variants,
   customers,
   lowStock,
+  wholesaleMin,
   branchName,
   sellerName,
 }: {
   variants: PosVariant[];
   customers: PosCustomer[];
   lowStock: number;
+  /** Configuración's "Mínimo de prendas para precio mayorista": from this many items the ticket goes wholesale on its own. */
+  wholesaleMin: number;
   branchName: string;
   sellerName: string;
 }) {
@@ -55,7 +64,8 @@ export function Pos({
   const [search, setSearch] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [ticket, setTicket] = useState<Line[]>([]);
-  const [priceType, setPriceType] = useState<PriceType>("minorista");
+  // null = automatic (by item count); a value = the seller chose by hand, until the ticket is emptied or charged.
+  const [manualPrice, setManualPrice] = useState<PriceType | null>(null);
   const [payment, setPayment] = useState<(typeof PAYMENTS)[number][0]>("efectivo");
   const [discountKind, setDiscountKind] = useState<DiscountKind>("porcentaje");
   const [discountRaw, setDiscountRaw] = useState("");
@@ -64,6 +74,8 @@ export function Pos({
   const [customerNote, setCustomerNote] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [sale, setSale] = useState<DoneSale | null>(null);
+  const [moving, setMoving] = useState<PosVariant | null>(null);
   const [pending, startTransition] = useTransition();
   const searchRef = useRef<HTMLInputElement>(null);
   // Ready to type (or scan) at the counter without jumping the page on phones.
@@ -74,7 +86,10 @@ export function Pos({
   const open = products.find((p) => p.id === openId) ?? null;
   const cq = customerQuery.trim().toLowerCase();
   const customerMatches = cq && !customerId ? customers.filter((c) => c.name.toLowerCase().includes(cq) || c.phone.includes(cq)).slice(0, 8) : [];
-  // Manual price choice: threshold 0 forces wholesale, Infinity forces retail.
+  const units = ticket.reduce((n, l) => n + l.quantity, 0);
+  const autoPrice: PriceType = units > 0 && units >= wholesaleMin ? "mayorista" : "minorista";
+  const priceType = manualPrice ?? autoPrice;
+  // Threshold 0 forces wholesale, Infinity forces retail.
   const cart = priceCart(ticket, priceType === "mayorista" ? 0 : Infinity);
   const discount = discountAmount(discountKind, discountRaw, cart.subtotal);
   const total = cart.subtotal - (discount ?? 0);
@@ -103,8 +118,10 @@ export function Pos({
         discount: discount ? { kind: discountKind, value: Number(discountRaw.replace(",", ".")) } : undefined,
       });
       if (!res.ok) return setResult({ ok: false, text: res.error });
-      setResult({ ok: true, text: `Venta #${res.number} · ${formatARS(res.total)} · ${branchName} · ${sellerName}` });
+      setResult(null);
+      setSale({ number: res.number, total: res.total, detail: `${branchName} · ${sellerName}`, ticket: res.ticket });
       setTicket([]);
+      setManualPrice(null);
       setDiscountRaw("");
       setCustomerId(undefined);
       setCustomerQuery("");
@@ -122,7 +139,7 @@ export function Pos({
       {/* Catalog: products first, then the color × size grid of the one you tap. */}
       <section aria-label="Prendas" className="min-h-[28rem] rounded-2xl bg-white p-4 md:p-5">
         {open ? (
-          <VariantPicker product={open} priceType={priceType} lowStock={lowStock} inTicket={inTicket} onAdd={add} onBack={() => setOpenId(null)} />
+          <VariantPicker product={open} priceType={priceType} lowStock={lowStock} inTicket={inTicket} onAdd={add} onTransfer={setMoving} onBack={() => setOpenId(null)} />
         ) : (
           <>
             <label className="relative block">
@@ -140,7 +157,8 @@ export function Pos({
                   if (bySku && bySku.stock > 0) {
                     add(bySku);
                     setSearch("");
-                  } else if (shown.length === 1) setOpenId(shown[0].id);
+                  } else if (bySku) setOpenId(bySku.productId); // out here: the grid shows which branch has it
+                  else if (shown.length === 1) setOpenId(shown[0].id);
                 }}
                 placeholder="Buscar producto o escanear SKU"
                 className={`${inputClass} h-12 pl-11`}
@@ -160,7 +178,7 @@ export function Pos({
                       <button type="button" onClick={() => setOpenId(p.id)} className="group block w-full text-left">
                         <span className="relative block aspect-[4/5] overflow-hidden rounded-lg bg-niebla">
                           {p.image ? (
-                            <Image src={p.image} alt="" fill sizes="(max-width: 640px) 45vw, 200px" className={`object-cover transition-opacity group-hover:opacity-90 ${p.stock === 0 ? "opacity-40" : ""}`} />
+                            <Image src={p.image} alt="" fill sizes="(max-width: 640px) 45vw, 200px" className={`object-cover transition-opacity group-hover:opacity-90 ${p.stock === 0 && p.elsewhere.length === 0 ? "opacity-40" : p.stock === 0 ? "opacity-70" : ""}`} />
                           ) : (
                             <ImageOff size={22} aria-hidden className="absolute inset-0 m-auto text-borde" />
                           )}
@@ -173,7 +191,9 @@ export function Pos({
                         <span className="mt-2 block truncate text-sm font-medium group-hover:underline">{p.name}</span>
                         <span className="block text-sm tabular-nums">
                           {formatARS(priceType === "mayorista" ? p.priceWholesale : p.priceRetail)}
-                          <span className={`ml-1.5 text-xs ${p.stock === 0 ? "font-semibold text-error" : "text-tinta-2"}`}>{p.stock === 0 ? "Agotado" : `${p.stock} en stock`}</span>
+                          <span className={`ml-1.5 text-xs ${p.stock > 0 ? "text-tinta-2" : p.elsewhere.length ? "font-semibold text-hoja" : "font-semibold text-error"}`}>
+                            {p.stock > 0 ? `${p.stock} en stock` : p.elsewhere.length ? `Hay en ${whereElse(p.elsewhere)}` : "Agotado"}
+                          </span>
                         </span>
                       </button>
                     </li>
@@ -193,7 +213,14 @@ export function Pos({
             Ticket {cart.totalQty > 0 && <span className="font-normal text-tinta-2">· {cart.totalQty} {cart.totalQty === 1 ? "prenda" : "prendas"}</span>}
           </h2>
           {ticket.length > 0 && (
-            <button type="button" onClick={() => setTicket([])} className="text-sm text-tinta-2 hover:text-error">
+            <button
+              type="button"
+              onClick={() => {
+                setTicket([]);
+                setManualPrice(null);
+              }}
+              className="text-sm text-tinta-2 hover:text-error"
+            >
               Vaciar
             </button>
           )}
@@ -201,11 +228,28 @@ export function Pos({
 
         <div className="flex gap-1 rounded-lg bg-niebla p-1" role="radiogroup" aria-label="Tipo de precio">
           {(["minorista", "mayorista"] as const).map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={priceType === t} onClick={() => setPriceType(t)} className={segment(priceType === t)}>
+            // Picking what the count would pick anyway goes back to automatic.
+            <button key={t} type="button" role="radio" aria-checked={priceType === t} onClick={() => setManualPrice(t === autoPrice ? null : t)} className={segment(priceType === t)}>
               {t === "minorista" ? "Minorista" : "Mayorista"}
             </button>
           ))}
         </div>
+        <p className="-mt-1 text-xs text-tinta-2" aria-live="polite">
+          {manualPrice ? (
+            <>
+              Elegido a mano.{" "}
+              <button type="button" onClick={() => setManualPrice(null)} className="font-medium text-tinta underline underline-offset-2">
+                Volver a automático
+              </button>
+            </>
+          ) : autoPrice === "mayorista" ? (
+            `Mayorista automático: ${wholesaleMin} ${wholesaleMin === 1 ? "prenda" : "prendas"} o más.`
+          ) : units > 0 ? (
+            `Faltan ${wholesaleMin - units} para precio mayorista.`
+          ) : (
+            `Desde ${wholesaleMin} ${wholesaleMin === 1 ? "prenda" : "prendas"} pasa solo a mayorista.`
+          )}
+        </p>
 
         {ticket.length === 0 ? (
           <p className="flex flex-col items-center gap-2 py-8 text-center text-sm text-tinta-2">
@@ -386,6 +430,8 @@ export function Pos({
             {result.ok && <Check size={16} aria-hidden />} {result.text}
           </p>
         )}
+        <SaleDone sale={sale} onClose={() => setSale(null)} />
+        <PosTransfer key={moving?.variantId ?? "none"} variant={moving} branchName={branchName} onClose={() => setMoving(null)} />
         <button
           type="button"
           disabled={pending || ticket.length === 0 || discount === null}
@@ -416,6 +462,7 @@ function VariantPicker({
   lowStock,
   inTicket,
   onAdd,
+  onTransfer,
   onBack,
 }: {
   product: Product;
@@ -423,6 +470,7 @@ function VariantPicker({
   lowStock: number;
   inTicket: (variantId: string) => number;
   onAdd: (v: PosVariant) => void;
+  onTransfer: (v: PosVariant) => void;
   onBack: () => void;
 }) {
   const colors = [...new Set(product.variants.map((v) => v.color))];
@@ -476,18 +524,29 @@ function VariantPicker({
                   if (!v) return <td key={s} aria-label="No existe" className="h-14 rounded-md bg-niebla/60" />;
                   const n = inTicket(v.variantId);
                   const full = n >= v.stock;
+                  const away = v.elsewhere.reduce((t, o) => t + o.stock, 0);
+                  const awayIn = whereElse(v.elsewhere.map((o) => o.branch));
                   return (
                     <td key={s} className="p-0">
                       <button
                         type="button"
-                        disabled={v.stock === 0 || full}
-                        onClick={() => onAdd(v)}
-                        aria-label={`${c}, talle ${s}: ${v.stock === 0 ? "agotado" : `${v.stock} en stock`}${n ? `, ${n} en el ticket` : ""}`}
+                        disabled={(v.stock === 0 && away === 0) || (v.stock > 0 && full)}
+                        onClick={() => (v.stock === 0 ? onTransfer(v) : onAdd(v))}
+                        aria-label={`${c}, talle ${s}: ${
+                          v.stock > 0 ? `${v.stock} en stock` : away ? `sin stock acá, hay ${away} en ${v.elsewhere.map((o) => `${o.branch} (${o.stock})`).join(", ")}; tocá para traer` : "agotado"
+                        }${n ? `, ${n} en el ticket` : ""}`}
+                        title={v.stock === 0 && away ? `Hay en ${v.elsewhere.map((o) => `${o.branch}: ${o.stock}`).join(" · ")}` : undefined}
                         className={`relative flex h-14 w-full min-w-14 flex-col items-center justify-center rounded-md border text-xs transition-colors ${
                           n > 0 ? "border-noche bg-noche text-white" : "border-linea hover:border-tinta-2 disabled:hover:border-linea"
                         } disabled:cursor-not-allowed`}
                       >
-                        {v.stock === 0 ? (
+                        {v.stock === 0 && away > 0 ? (
+                          // Not out: it is on another branch's shelf. Can't be sold from this counter, so the cell stays disabled.
+                          <>
+                            <span className="max-w-full truncate px-1 font-semibold text-hoja">{awayIn}</span>
+                            <span className="text-tinta-2 tabular-nums">hay {away} · traer</span>
+                          </>
+                        ) : v.stock === 0 ? (
                           <span className="font-semibold text-error">Agotado</span>
                         ) : (
                           <>

@@ -125,3 +125,13 @@
     display: none;
   }
 }
+
+/* Panel loading outline: shows up only if the page takes longer than a blink, so quick navigations don't flicker. */
+@keyframes cargando-in {
+  from {
+    opacity: 0;
+  }
+}
+.cargando {
+  animation: cargando-in 0.2s ease-out 0.2s both;
+}

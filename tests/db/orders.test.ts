@@ -281,13 +281,13 @@ describe("adjust_stock", () => {
   });
 });
 
-describe("is_admin", () => {
-  it("is true only for users in admins", async () => {
+describe("security definer functions", () => {
+  it("are not callable from the store (0020)", async () => {
     const uid = "00000000-0000-0000-0000-000000000003";
     await db.query("insert into auth.users (id) values ($1)", [uid]);
-    const check = (u: string) => asUser(db, u, (tx) => tx.query<{ a: boolean }>("select is_admin() as a")).then((r) => r.rows[0].a);
-    expect(await check(uid)).toBe(false);
-    await db.query("insert into admins values ($1)", [uid]);
-    expect(await check(uid)).toBe(true);
+    for (const fn of ["is_admin()", "orders_require_payment()", "payments_keep_orders_paid()", "set_order_item_cost()"]) {
+      await expect(asUser(db, uid, (tx) => tx.query(`select ${fn}`))).rejects.toThrow(/permission denied/);
+      await expect(asUser(db, null, (tx) => tx.query(`select ${fn}`))).rejects.toThrow(/permission denied/);
+    }
   });
 });
