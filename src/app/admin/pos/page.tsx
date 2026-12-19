@@ -25,9 +25,16 @@ export default async function PosPage() {
     db.from("variants").select("id, color, size, sku, stock, products!inner(id, name, slug, images, price_retail, price_wholesale, active)").eq("products.active", true),
     db.from("customers").select("id, name, phone").order("name"),
     getSettings(),
-    db.from("branch_stock").select("variant_id, stock").eq("branch_id", branch.id).gt("stock", 0),
+    // Every open branch, so a size that is out here can say where it is still on the shelf.
+    db.from("branch_stock").select("branch_id, variant_id, stock").in("branch_id", [branch.id, ...open.map((b) => b.id)]).gt("stock", 0),
   ]);
-  const here = new Map((shelf ?? []).map((r) => [r.variant_id, r.stock]));
+  const here = new Map<string, number>();
+  const others = new Map<string, { branchId: string; branch: string; stock: number }[]>();
+  const branchName = new Map(open.map((b) => [b.id, b.name]));
+  for (const r of shelf ?? []) {
+    if (r.branch_id === branch.id) here.set(r.variant_id, r.stock);
+    else others.set(r.variant_id, [...(others.get(r.variant_id) ?? []), { branchId: r.branch_id, branch: branchName.get(r.branch_id) ?? "otra sucursal", stock: r.stock }]);
+  }
   const list: PosVariant[] = ((variants ?? []) as unknown as {
     id: string;
     color: string;
@@ -46,6 +53,8 @@ export default async function PosPage() {
     sku: v.sku,
     // What this branch has, minus anything the web has reserved.
     stock: Math.min(v.stock, here.get(v.id) ?? 0),
+    // Other branches' shelves, also capped by what the web has not reserved.
+    elsewhere: (others.get(v.id) ?? []).map((o) => ({ ...o, stock: Math.min(v.stock, o.stock) })).filter((o) => o.stock > 0),
     priceRetail: v.products.price_retail,
     priceWholesale: v.products.price_wholesale,
   }));
@@ -55,7 +64,7 @@ export default async function PosPage() {
         <h1 className="text-[28px] font-bold tracking-tight">Punto de venta</h1>
         <BranchPicker branches={open} current={branch} />
       </div>
-      <Pos branchName={branch.name} sellerName={name} variants={list} customers={(customers ?? []) as PosCustomer[]} lowStock={settings.low_stock_threshold} />
+      <Pos branchName={branch.name} sellerName={name} variants={list} customers={(customers ?? []) as PosCustomer[]} lowStock={settings.low_stock_threshold} wholesaleMin={settings.wholesale_min_qty} />
     </div>
   );
 }

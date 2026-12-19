@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { Check, Copy, MessageCircle, Pencil } from "lucide-react";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { Feedback, Field, panelBox } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 import { inviteLinkAction, inviteStaffAction, resendInviteAction, setStaffActiveAction, setStaffNameAction, setStaffRoleAction, type StaffState } from "./actions";
 
 export type StaffRow = { id: string; name: string; email: string; role: "duena" | "vendedor"; active: boolean; pending: boolean; me: boolean };
@@ -107,19 +108,14 @@ export function StaffList({ rows }: { rows: StaffRow[] }) {
               <span className="text-sm text-tinta-2">{r.role === "duena" ? "Dueña" : "Vendedor"}</span>
             ) : (
               <div className="flex flex-wrap items-center gap-3 text-sm">
-                <select
+                <Select
                   aria-label={`Rol de ${r.name}`}
                   value={r.role}
                   disabled={pending || !r.active}
-                  onChange={(e) => run(() => setStaffRoleAction(r.id, e.target.value))}
-                  className="h-9 rounded-md border border-borde bg-white px-2 disabled:opacity-50"
-                >
-                  {ROLES.map((x) => (
-                    <option key={x.value} value={x.value}>
-                      {x.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => run(() => setStaffRoleAction(r.id, v))}
+                  className="h-9 rounded-md border border-borde bg-white px-2 hover:border-tinta-2"
+                  options={ROLES}
+                />
                 {r.active && r.pending && (
                   <>
                     <button type="button" disabled={pending} onClick={() => run(() => inviteLinkAction(r.id))} className="font-medium text-hoja hover:underline disabled:opacity-50">

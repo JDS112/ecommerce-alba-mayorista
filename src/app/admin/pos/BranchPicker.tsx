@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { panelBox } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 import { setPosBranchAction } from "./actions";
 
 type B = { id: string; name: string };
@@ -26,11 +27,13 @@ export function BranchPicker({ branches, current }: { branches: B[]; current?: B
         <MapPin size={15} aria-hidden />
         <span className="sr-only">Sucursal de este mostrador</span>
         {branches.length > 1 ? (
-          <select value={current.id} disabled={pending} onChange={(e) => choose(e.target.value)} className="rounded-md border border-linea bg-white py-1.5 pl-2 pr-7 font-medium text-tinta">
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
+          <Select
+            value={current.id}
+            disabled={pending}
+            onChange={choose}
+            className="rounded-md border border-linea bg-white py-1.5 pl-2 pr-2 font-medium text-tinta hover:border-tinta-2"
+            options={branches.map((b) => ({ value: b.id, label: b.name }))}
+          />
         ) : (
           <span className="font-medium text-tinta">{current.name}</span>
         )}

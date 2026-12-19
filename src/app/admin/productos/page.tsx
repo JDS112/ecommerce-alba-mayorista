@@ -7,13 +7,10 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getSettings } from "@/lib/settings";
 import { formatARS } from "@/lib/format";
 import { filterProducts, parseFilters, totalStock, type ListProduct } from "@/lib/product-filters";
-import { Empty, PageHeader, primaryButton } from "@/components/admin/ui";
-import { storagePathOf } from "@/lib/product-editor";
-import { CategoryForm } from "./CategoryForm";
-import { CategoryImage } from "./CategoryImage";
+import { Empty, PageHeader, Pagination, PRODUCT_TABS, primaryButton, SectionTabs } from "@/components/admin/ui";
+import { lastPage, pageParam, pageSlice } from "@/lib/paging";
 import { FilterBar } from "./FilterBar";
 import { RowActions } from "./RowActions";
-import { deleteCategoryAction } from "./actions";
 
 export const metadata: Metadata = { title: "Productos" };
 
@@ -21,7 +18,8 @@ type Row = ListProduct & { slug: string; images: string[]; categories: { name: s
 
 export default async function ProductosPage({ searchParams }: PageProps<"/admin/productos">) {
   await requireAdmin();
-  const filters = parseFilters(await searchParams);
+  const sp = await searchParams;
+  const filters = parseFilters(sp);
   const db = supabaseAdmin();
   const settings = await getSettings();
   const [{ data }, { data: categories }] = await Promise.all([
@@ -32,6 +30,7 @@ export default async function ProductosPage({ searchParams }: PageProps<"/admin/
   ]);
   const all = (data ?? []) as unknown as Row[];
   const rows = filterProducts(all, filters, settings.low_stock_threshold);
+  const page = Math.min(pageParam(sp.p), lastPage(rows.length));
   const low = (p: Row) => p.variants.filter((v) => v.stock <= settings.low_stock_threshold).length;
   // Chip counts respect the other filters, so each number says what that chip would show.
   const countWith = (patch: Partial<typeof filters>) => filterProducts(all, { ...filters, ...patch }, settings.low_stock_threshold).length;
@@ -47,6 +46,7 @@ export default async function ProductosPage({ searchParams }: PageProps<"/admin/
           </Link>
         }
       />
+      <SectionTabs tabs={PRODUCT_TABS} current="/admin/productos" />
 
       <FilterBar
         filters={filters}
@@ -83,7 +83,7 @@ export default async function ProductosPage({ searchParams }: PageProps<"/admin/
             </tr>
           </thead>
           <tbody className="divide-y divide-linea">
-            {rows.map((p) => {
+            {pageSlice(rows, page).map((p) => {
               const total = totalStock(p);
               const lowCount = low(p);
               return (
@@ -139,31 +139,7 @@ export default async function ProductosPage({ searchParams }: PageProps<"/admin/
           rows.length === 0 && <Empty>Ningún producto coincide con la búsqueda y los filtros.</Empty>
         )}
       </div>
-
-      <section className="max-w-xl space-y-3 rounded-2xl bg-white p-5" aria-labelledby="categorias">
-        <div>
-          <h2 id="categorias" className="font-semibold">Categorías</h2>
-          <p className="text-sm text-tinta-2">Tocá la foto para cambiar la que se ve en la portada de la tienda.</p>
-        </div>
-        <ul className="divide-y divide-linea text-sm">
-          {(categories as { id: string; name: string; image?: string | null }[] | null)?.map((c) => {
-            // Only photos uploaded to Storage can be picked; seed placeholders cannot.
-            const photos = all
-              .filter((p) => p.category_id === c.id)
-              .sort((a, b) => b.created_at.localeCompare(a.created_at))
-              .flatMap((p) => p.images.filter((u) => storagePathOf(u)));
-            return (
-            <li key={c.id} className="flex items-start justify-between gap-4 py-3">
-              <CategoryImage id={c.id} name={c.name} image={c.image ?? null} auto={photos[0] ?? null} photos={[...new Set(photos)].slice(0, 10)} />
-              <form action={deleteCategoryAction.bind(null, c.id)} className="pt-1">
-                <button className="text-xs text-error underline">Borrar</button>
-              </form>
-            </li>
-            );
-          })}
-        </ul>
-        <CategoryForm />
-      </section>
+      <Pagination path="/admin/productos" params={sp} page={page} total={rows.length} />
     </div>
   );
 }

@@ -8,7 +8,8 @@ import { getSettings } from "@/lib/settings";
 import { sortSizes } from "@/lib/catalog";
 import { formatDateTimeAR } from "@/lib/dates";
 import { staffNames } from "@/lib/staff";
-import { PageHeader, panelBox } from "@/components/admin/ui";
+import { PageHeader, Pagination, panelBox } from "@/components/admin/ui";
+import { lastPage, pageParam, pageSlice } from "@/lib/paging";
 import { getBranches } from "@/lib/branches";
 import { StockAdjust, type ShelfBranch } from "./StockAdjust";
 import { StockTransfer } from "./StockTransfer";
@@ -16,6 +17,9 @@ import { StockFilters, type StockFilter } from "./StockFilters";
 import { ZeroProduct } from "./ZeroProduct";
 
 export const metadata: Metadata = { title: "Stock" };
+
+// Each product is a whole color × size grid, so fewer per page than a table row.
+const STOCK_PER_PAGE = 20;
 
 type Row = { id: string; color: string; size: string; sku: string | null; stock: number; products: { id: string; name: string; active: boolean } };
 type Movement = { id: string; delta: number; reason: string; note: string | null; created_at: string; user_id: string | null; branch_id: string | null; orders: { number: number; seller_id: string | null } | null; purchases: { suppliers: { name: string } } | null };
@@ -73,6 +77,7 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
   const groups = new Map<string, Row[]>();
   for (const v of all) groups.set(v.products.id, [...(groups.get(v.products.id) ?? []), v]);
   const products = [...groups.values()].filter((vs) => vs.some(hit)).sort((a, b) => a[0].products.name.localeCompare(b[0].products.name));
+  const page = Math.min(pageParam(sp.p), lastPage(products.length, STOCK_PER_PAGE));
 
   const moves = (history.data ?? []) as unknown as Movement[];
   // Manual adjustments carry their own user; sales and cancellations show the order's seller (web orders have none).
@@ -91,6 +96,7 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
     if (q) p.set("q", q);
     if (filter !== "todo") p.set("f", filter);
     if (branch) p.set("s", branch.id);
+    if (page > 1) p.set("p", String(page));
     if (v) p.set("v", v);
     const s = p.toString();
     return s ? `/admin/stock?${s}` : "/admin/stock";
@@ -114,7 +120,7 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
           {products.length === 0 && (
             <p className={`${panelBox} text-center text-sm text-tinta-2`}>{filter === "agotado" ? "No hay talles agotados." : filter === "poco" ? `Nada con ${low} o menos.` : "No hay productos que coincidan."}</p>
           )}
-          {products.map((vs) => {
+          {pageSlice(products, page, STOCK_PER_PAGE).map((vs) => {
             const p = vs[0].products;
             const colors = [...new Set(vs.map((v) => v.color))].sort((a, b) => a.localeCompare(b));
             const sizes = [...new Set(vs.map((v) => v.size))].sort(sortSizes);
@@ -179,6 +185,7 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
               </section>
             );
           })}
+          <Pagination path="/admin/stock" params={sp} page={page} total={products.length} per={STOCK_PER_PAGE} />
         </div>
 
         <aside className={`${panelBox} order-first lg:sticky lg:top-6 lg:order-none ${selected ? "" : "hidden lg:block"}`} aria-label="Movimiento de stock">

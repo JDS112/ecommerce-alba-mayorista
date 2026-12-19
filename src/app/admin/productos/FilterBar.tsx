@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LoaderCircle, Search, X } from "lucide-react";
 import type { Filters } from "@/lib/product-filters";
 import { inputClass } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 
 const DEFAULTS: Filters = { q: "", categoria: "", estado: "todos", stock: "todos", orden: "nombre" };
 
@@ -77,22 +78,26 @@ export function FilterBar({ filters, shown, total, categories, estados, stocks }
             )
           )}
         </label>
-        <select aria-label="Categoría" value={filters.categoria} onChange={(e) => go({ categoria: e.target.value })} className={`${inputClass} h-11 sm:!w-auto`}>
-          <option value="">Todas las categorías</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-          <option value="sin">Sin categoría</option>
-        </select>
-        <select aria-label="Ordenar" value={filters.orden} onChange={(e) => go({ orden: e.target.value as Filters["orden"] })} className={`${inputClass} h-11 sm:!w-auto`}>
-          <option value="nombre">Nombre A–Z</option>
-          <option value="recientes">Más nuevos</option>
-          <option value="precio-asc">Precio: menor a mayor</option>
-          <option value="precio-desc">Precio: mayor a menor</option>
-          <option value="stock">Menos stock primero</option>
-        </select>
+        <Select
+          aria-label="Categoría"
+          value={filters.categoria}
+          onChange={(v) => go({ categoria: v })}
+          className={`${inputClass} h-11 sm:!w-auto`}
+          options={[{ value: "", label: "Todas las categorías" }, ...categories.map((c) => ({ value: c.id, label: c.name })), { value: "sin", label: "Sin categoría" }]}
+        />
+        <Select
+          aria-label="Ordenar"
+          value={filters.orden}
+          onChange={(v) => go({ orden: v as Filters["orden"] })}
+          className={`${inputClass} h-11 sm:!w-auto`}
+          options={[
+            { value: "nombre", label: "Nombre A–Z" },
+            { value: "recientes", label: "Más nuevos" },
+            { value: "precio-asc", label: "Precio: menor a mayor" },
+            { value: "precio-desc", label: "Precio: mayor a menor" },
+            { value: "stock", label: "Menos stock primero" },
+          ]}
+        />
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Estado">

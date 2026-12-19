@@ -13,6 +13,7 @@ import { slugify } from "@/lib/slug";
 import { shrinkImage } from "@/lib/shrink-image";
 import { ImageLibrary } from "@/components/admin/ImageLibrary";
 import { Feedback, inputClass, primaryButton } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 import { createImageUploadsAction, deleteVariantAction, saveProductAction } from "../actions";
 
 type Variant = { id: string; color: string; size: string; stock: number };
@@ -460,13 +461,12 @@ export function ProductEditor({
               {branches.length > 1 && newUnits > 0 && (
                 <label className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-tinta-2">Las {newUnits} unidades nuevas entran en</span>
-                  <select value={stockBranch} onChange={(e) => touch(setStockBranch)(e.target.value)} className="rounded-md border border-borde bg-white px-2 py-1.5 font-medium">
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
+                  <Select
+                    value={stockBranch}
+                    onChange={touch(setStockBranch)}
+                    className="rounded-md border border-borde bg-white px-2 py-1.5 font-medium hover:border-tinta-2"
+                    options={branches.map((b) => ({ value: b.id, label: b.name }))}
+                  />
                 </label>
               )}
               {existing.length > 0 && (
@@ -543,14 +543,11 @@ export function ProductEditor({
           <div className="mt-4 space-y-4">
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">Categoría</span>
-              <select value={categoryId} onChange={(e) => touch(setCategoryId)(e.target.value)} className={inputClass}>
-                <option value="">Sin categoría</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <Select
+                value={categoryId}
+                onChange={touch(setCategoryId)}
+                options={[{ value: "", label: "Sin categoría" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
+              />
             </label>
             {[
               ["Visible en la tienda", "Si lo apagás, queda oculto pero no se borra.", active, setActive],

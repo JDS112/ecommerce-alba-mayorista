@@ -28,7 +28,7 @@ async function usage() {
   const map = new Map<string, LibraryUse[]>();
   const add = (url: string | null | undefined, use: LibraryUse) => url && map.set(url, [...(map.get(url) ?? []), use]);
   for (const p of (products ?? []) as { id: string; name: string; images: string[] }[]) p.images.forEach((u) => add(u, { label: p.name, href: `/admin/productos/${p.id}` }));
-  for (const c of (categories ?? []) as { name: string; image?: string | null }[]) add(c.image, { label: `Categoría ${c.name}`, href: "/admin/productos#categorias" });
+  for (const c of (categories ?? []) as { name: string; image?: string | null }[]) add(c.image, { label: `Categoría ${c.name}`, href: "/admin/productos/categorias" });
   return map;
 }
 

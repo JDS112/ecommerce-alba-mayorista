@@ -120,11 +120,15 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
   const staff = await requireStaff();
   if (staff.role === "vendedor") return <SellerHome userId={staff.user.id} name={staff.name} />;
   const db = supabaseAdmin();
-  const settings = await getSettings();
   const now = new Date();
-  const asked = Number((await searchParams).dias);
-  const period: Period = PERIODS.find((p) => p === asked) ?? 30;
-  const [today, waiting, low, history] = await Promise.all([
+  const dayAR = todayAR(now);
+  // One round trip for everything: the queries that need another result chain onto it instead of waiting in line.
+  const settingsP = getSettings();
+  const periodP = searchParams.then(({ dias }): Period => PERIODS.find((p) => p === Number(dias)) ?? 30);
+  const staffP = db.from("admins").select("user_id, name, active").then((r) => r); // .then runs it once; two entries below share it
+  const [settings, period, today, waiting, low, history, { data: staffRows }, staffName, { data: shiftTemplate }, { data: shiftChanges }, branches, { count: newCount }] = await Promise.all([
+    settingsP,
+    periodP,
     db.from("orders").select("id, number, status, origin, created_at, subtotal, total, price_type, order_items(quantity)").gte("created_at", startOfTodayAR(now)).order("created_at"),
     db
       .from("orders")
@@ -132,24 +136,24 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
       .eq("status", "nuevo")
       .order("created_at")
       .limit(8),
-    db
-      .from("variants")
-      .select("id, color, size, stock, products!inner(name, active)")
-      .eq("products.active", true)
-      .lte("stock", settings.low_stock_threshold)
-      .order("stock")
-      .limit(8),
-    statOrders(statsFrom(period, now)),
-  ]);
-  const dayAR = todayAR(now);
-  const [{ data: staffRows }, { data: shiftTemplate }, { data: shiftChanges }, branches] = await Promise.all([
-    db.from("admins").select("user_id, name, active"),
+    settingsP.then((st) =>
+      db
+        .from("variants")
+        .select("id, color, size, stock, products!inner(name, active)")
+        .eq("products.active", true)
+        .lte("stock", st.low_stock_threshold)
+        .order("stock")
+        .limit(8),
+    ),
+    periodP.then((p) => statOrders(statsFrom(p, now))),
+    staffP,
+    staffP.then(({ data }) => staffNames((data ?? []) as { user_id: string; name: string }[])),
     db.from("shift_template").select("user_id, weekday"),
     db.from("shift_changes").select("day, user_id, works, arrived_at, left_at, note").eq("day", dayAR),
     getBranches(),
+    db.from("orders").select("id", { count: "exact", head: true }).eq("status", "nuevo"),
   ]);
   const branchName = new Map(branches.map((b) => [b.id, b.name]));
-  const staffName = await staffNames((staffRows ?? []) as { user_id: string; name: string }[]);
   const onShift = (staffRows ?? [])
     .filter((a) => a.active)
     .map((a) => ({ name: staffName.get(a.user_id as string)!, cell: resolveCell(a.user_id as string, dayAR, (shiftTemplate ?? []) as TemplateRow[], (shiftChanges ?? []) as ChangeRow[]) }))
@@ -168,7 +172,6 @@ export default async function ResumenPage({ searchParams }: PageProps<"/admin">)
   const wholesalePieces = sold.filter((o) => o.price_type === "mayorista").reduce((n, o) => n + qty(o), 0);
   const waitingOrders = (waiting.data ?? []) as unknown as Waiting[];
   const lowStock = (low.data ?? []) as unknown as Low[];
-  const { count: newCount } = await db.from("orders").select("id", { count: "exact", head: true }).eq("status", "nuevo");
   const rawDate = now.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", weekday: "long", day: "numeric", month: "long" });
   const dateLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
 

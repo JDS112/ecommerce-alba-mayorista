@@ -27,14 +27,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const collapsed = jar.get("admin-nav")?.value === "collapsed";
   const email = user.email ?? "";
   return (
-    <div className="panel flex min-h-screen flex-col md:flex-row">
+    <div className="panel flex min-h-screen flex-col md:flex-row print:min-h-0 print:bg-white">
       <AdminNav
         storeName={settings.store_name}
         badges={{ pedidos: nuevos.count ?? 0, stock: bajos.count ?? 0 }}
         user={{ name, email, role }}
         initialCollapsed={collapsed}
       />
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-8">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-10 md:py-8 print:p-0">{children}</main>
     </div>
   );
 }

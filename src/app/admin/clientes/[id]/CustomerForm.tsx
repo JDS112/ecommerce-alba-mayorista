@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { updateCustomerAction } from "../actions";
 import { Feedback, inputClass, secondaryButton } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 
 export function CustomerForm({ id, type, notes }: { id: string; type: string; notes: string }) {
   const [state, action, pending] = useActionState(updateCustomerAction, undefined);
@@ -11,10 +12,15 @@ export function CustomerForm({ id, type, notes }: { id: string; type: string; no
       <input type="hidden" name="id" value={id} />
       <label className="block">
         <span className="mb-1 block text-sm font-medium">Tipo (informativo, no cambia precios)</span>
-        <select name="type" defaultValue={type} className={`${inputClass} max-w-xs`}>
-          <option value="minorista">Minorista</option>
-          <option value="mayorista">Mayorista</option>
-        </select>
+        <Select
+          name="type"
+          defaultValue={type}
+          className={`${inputClass} max-w-xs`}
+          options={[
+            { value: "minorista", label: "Minorista" },
+            { value: "mayorista", label: "Mayorista" },
+          ]}
+        />
       </label>
       <label className="block">
         <span className="mb-1 block text-sm font-medium">Notas</span>

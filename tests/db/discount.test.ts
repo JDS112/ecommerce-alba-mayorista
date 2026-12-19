@@ -58,9 +58,9 @@ describe("place_local_sale", () => {
     expect(await stock()).toBe(18);
   });
 
-  it("total follows a later shipping cost", async () => {
+  it("a paid sale can't get a later shipping cost (it would leave the customer owing)", async () => {
     await sale("monto", 1000);
-    await db.query("update orders set shipping_cost = 500");
-    expect((await order()).total).toBe(19500);
+    await expect(db.query("update orders set shipping_cost = 500")).rejects.toThrow("PEDIDO_IMPAGO");
+    expect((await order()).total).toBe(19000);
   });
 });

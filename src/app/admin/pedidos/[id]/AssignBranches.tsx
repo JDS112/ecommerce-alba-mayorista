@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Feedback, inputClass, primaryButton } from "@/components/admin/ui";
+import { Feedback, primaryButton } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 import { assignOrderBranchesAction, type OrderState } from "../actions";
 
 export type PendingLine = { id: string; label: string; quantity: number; shelves: { id: string; name: string; stock: number }[] };
@@ -27,21 +28,13 @@ export function AssignBranches({ orderId, lines }: { orderId: string; lines: Pen
             <span className="text-sm">
               {l.quantity} × {l.label}
             </span>
-            <select
+            <Select
               aria-label={`Sucursal para ${l.label}`}
               value={pick[l.id]}
-              onChange={(e) => setPick((p) => ({ ...p, [l.id]: e.target.value }))}
-              className={inputClass}
-            >
-              <option value="" disabled>
-                {l.shelves.some((s) => s.stock >= l.quantity) ? "Elegí sucursal" : "Ninguna tiene suficiente"}
-              </option>
-              {l.shelves.map((s) => (
-                <option key={s.id} value={s.id} disabled={s.stock < l.quantity}>
-                  {s.name} · hay {s.stock}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setPick((p) => ({ ...p, [l.id]: v }))}
+              placeholder={l.shelves.some((s) => s.stock >= l.quantity) ? "Elegí sucursal" : "Ninguna tiene suficiente"}
+              options={l.shelves.map((s) => ({ value: s.id, label: `${s.name} · hay ${s.stock}`, disabled: s.stock < l.quantity }))}
+            />
           </li>
         ))}
       </ul>

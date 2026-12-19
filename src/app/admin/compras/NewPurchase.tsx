@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { formatARS } from "@/lib/format";
 import { sortSizes } from "@/lib/sizes";
 import { inputClass, panelBox, primaryButton } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 import { savePurchaseAction, searchPurchaseProductsAction } from "./actions";
 
 export type BuyProduct = { id: string; name: string; cost: number | null; variants: { id: string; color: string; size: string; stock: number }[] };
@@ -90,24 +91,19 @@ export function NewPurchase({ suppliers, branches }: { suppliers: { id: string; 
         {branches.length > 1 && (
           <label className="block sm:col-span-2">
             <span className="mb-1.5 block text-sm font-medium">Entra en la sucursal</span>
-            <select value={branch} onChange={(e) => setBranch(e.target.value)} className={inputClass}>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
+            <Select value={branch} onChange={setBranch} options={branches.map((b) => ({ value: b.id, label: b.name }))} />
           </label>
         )}
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">Proveedor</span>
-          <select required value={supplier} onChange={(e) => setSupplier(e.target.value)} className={inputClass}>
-            <option value="" disabled>Elegí uno</option>
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
-            <option value={NEW}>+ Nuevo proveedor</option>
-          </select>
+          <Select
+            name="supplier"
+            required
+            value={supplier}
+            onChange={setSupplier}
+            placeholder="Elegí uno"
+            options={[...suppliers.map((s) => ({ value: s.id, label: s.name })), { value: NEW, label: "+ Nuevo proveedor" }]}
+          />
         </label>
         {supplier === NEW && (
           <label className="block">

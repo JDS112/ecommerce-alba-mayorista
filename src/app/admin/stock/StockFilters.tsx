@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle, Search, X } from "lucide-react";
 import { inputClass } from "@/components/admin/ui";
+import { Select } from "@/components/admin/Select";
 
 export type StockFilter = "todo" | "poco" | "agotado";
 
@@ -33,6 +34,7 @@ export function StockFilters({
   const go = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params);
     next.delete("bajo");
+    next.delete("p"); // a new filter starts again at page 1
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, v);
       else next.delete(k);
@@ -83,14 +85,12 @@ export function StockFilters({
       {branches.length > 1 && (
         <label className="flex items-center gap-2 text-sm">
           <span className="text-tinta-2">Sucursal</span>
-          <select value={branch ?? ""} onChange={(e) => go({ s: e.target.value, v: "" })} className="h-11 rounded-lg border border-borde bg-white px-3 font-medium hover:border-tinta-2">
-            <option value="">Todas</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            value={branch ?? ""}
+            onChange={(v) => go({ s: v, v: "" })}
+            className="h-11 rounded-lg border border-borde bg-white px-3 font-medium hover:border-tinta-2"
+            options={[{ value: "", label: "Todas" }, ...branches.map((b) => ({ value: b.id, label: b.name }))]}
+          />
         </label>
       )}
       </div>

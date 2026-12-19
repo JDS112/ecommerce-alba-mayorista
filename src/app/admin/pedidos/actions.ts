@@ -11,6 +11,7 @@ function refresh(orderId: string) {
   revalidatePath("/admin/pedidos");
   revalidatePath(`/admin/pedidos/${orderId}`);
   revalidatePath("/admin");
+  revalidatePath("/admin/clientes", "layout");
   revalidatePath("/cuenta");
 }
 
@@ -32,7 +33,7 @@ export async function setOrderStatusAction(_: OrderState, form: FormData): Promi
     .eq("id", d.data.orderId)
     .neq("status", "cancelado")
     .select("id");
-  if (error) return { error: "No se pudo cambiar el estado." };
+  if (error) return { error: error.message.includes("PEDIDO_IMPAGO") ? "Primero cobrá el total del pedido (en Pagos): sin cobrar no se puede marcar pagado, enviado ni entregado." : "No se pudo cambiar el estado." };
   if (!data.length) return { error: "Un pedido cancelado no se puede reabrir." };
   refresh(d.data.orderId);
   return { message: "Estado actualizado." };
@@ -43,7 +44,7 @@ export async function cancelOrderAction(orderId: string): Promise<OrderState> {
   const { error } = await supabaseAdmin().rpc("cancel_order", { p_order_id: z.uuid().parse(orderId) });
   if (error) return { error: error.message.startsWith("PEDIDO_CANCELADO") ? "El pedido ya estaba cancelado." : "No se pudo cancelar." };
   refresh(orderId);
-  return { message: "Pedido cancelado. El stock volvió." };
+  return { message: "Pedido cancelado. El stock volvió y, si estaba cobrado, el cobro quedó anulado." };
 }
 
 const shippingSchema = z.object({ orderId: z.uuid(), shippingCost: z.coerce.number().int().min(0).max(10_000_000) });
@@ -53,7 +54,7 @@ export async function setShippingCostAction(_: OrderState, form: FormData): Prom
   const d = shippingSchema.safeParse(Object.fromEntries(form));
   if (!d.success) return { error: "Monto inválido." };
   const { error } = await supabaseAdmin().from("orders").update({ shipping_cost: d.data.shippingCost }).eq("id", d.data.orderId);
-  if (error) return { error: "No se pudo guardar." };
+  if (error) return { error: error.message.includes("PEDIDO_IMPAGO") ? "El pedido ya está cobrado: el envío se define antes de cobrar." : "No se pudo guardar." };
   refresh(d.data.orderId);
   return { message: "Envío guardado." };
 }
